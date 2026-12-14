@@ -1125,6 +1125,7 @@
         $("page2").classList.remove("hidden");
         renderClanCards();
         if (selectedClan) selectClan(selectedClan);
+        syncClanLockState();
       } catch (err) {
         $("toPage2Btn").disabled = false;
         $("regenIdBtn").disabled = false;
@@ -1148,6 +1149,7 @@
       grid.innerHTML = "";
       CLANS.forEach((clan) => {
         const card = document.createElement("div");
+        card.dataset.clanId = clan.id;
         card.className = "clan-card" + (selectedClan && selectedClan.id === clan.id ? " selected" : "");
         card.innerHTML = `
           <div>
@@ -1169,6 +1171,11 @@
     }
 
     function selectClan(clan) {
+      if (playerState.clanId && playerState.clanId !== clan.id) {
+        $("statusPage2").textContent = "🔒 Kamu sudah memilih klan dan tidak bisa mengganti klan lain!";
+        $("statusPage2").className = "status bad";
+        return;
+      }
       selectedClan = clan;
       renderClanCards();
       $("previewClanTitle").textContent = `Klan ${clan.name} — Elemen ${clan.element}`;
@@ -1191,7 +1198,39 @@
       $("statusPage2").className = "status good";
     }
 
+    function syncClanLockState() {
+      const hasLockedClan = Boolean(playerState.clanId);
+      const backBtn = $("backToPage1Btn");
+      if (hasLockedClan) {
+        selectedClan = CLANS.find((c) => c.id === playerState.clanId) || selectedClan;
+        if (backBtn) {
+          backBtn.disabled = true;
+          backBtn.textContent = "🔒 Klan Terkunci";
+          backBtn.title = "Klan sudah dipilih dan terkunci permanen untuk akun ini";
+        }
+        document.querySelectorAll("#clanGrid .clan-card").forEach((card) => {
+          const isOwn = selectedClan && card.dataset.clanId === selectedClan.id;
+          card.style.pointerEvents = isOwn ? "auto" : "none";
+          card.style.opacity = isOwn ? "1" : "0.45";
+        });
+        if (selectedClan) {
+          $("enterWorldBtn").disabled = false;
+          $("statusPage2").textContent = `🔒 Klan ${selectedClan.name} sudah terkunci permanen untuk akun ini. Klik masuk ke dunia 3D!`;
+          $("statusPage2").className = "status good";
+        }
+      } else if (backBtn) {
+        backBtn.disabled = false;
+        backBtn.textContent = "⬅ Ganti Nama / ID";
+        backBtn.title = "";
+      }
+    }
+
     $("backToPage1Btn").addEventListener("click", () => {
+      if (playerState.clanId) {
+        $("statusPage2").textContent = "🔒 Klan sudah dipilih dan tidak bisa diubah lagi!";
+        $("statusPage2").className = "status bad";
+        return;
+      }
       $("page2").classList.add("hidden");
       $("page1").classList.remove("hidden");
       $("toPage2Btn").disabled = false;
@@ -1205,7 +1244,7 @@
       $("enterWorldBtn").disabled = true;
       $("statusPage2").textContent = "Menyimpan data Shinobi ke Firebase & membangun dunia 3D...";
 
-      if (playerState.clanId !== selectedClan.id) {
+      if (!playerState.clanId) {
         playerState.clanId = selectedClan.id;
         playerState.maxHp = selectedClan.hp;
         playerState.hp = selectedClan.hp;
@@ -1213,6 +1252,8 @@
         playerState.chakra = selectedClan.chakra;
         playerState.x = (Math.random() - 0.5) * 60;
         playerState.z = (Math.random() - 0.5) * 60;
+      } else {
+        selectedClan = CLANS.find((c) => c.id === playerState.clanId) || selectedClan;
       }
 
       try {
@@ -1302,6 +1343,10 @@
     let joystickVec = { x: 0, y: 0 };
     let keysPressed = {};
     let lastDbSync = 0;
+    let camYaw = 0;
+    let camPitch = 0.42;
+    let isCamDragging = false;
+    let lastCamPointer = { x: 0, y: 0 };
 
     const WORLD_HALF = 25000; // 50km x 50km (-25.000m s/d +25.000m)
 
@@ -2031,6 +2076,26 @@
       $("closeModalBtn").addEventListener("click", () => {
         $("gameModal").classList.add("hidden");
       });
+
+      const gameCanvasEl = $("gameCanvas");
+      if (gameCanvasEl) {
+        gameCanvasEl.addEventListener("pointerdown", (e) => {
+          if (e.target !== gameCanvasEl) return;
+          isCamDragging = true;
+          lastCamPointer = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener("pointermove", (e) => {
+          if (!isCamDragging) return;
+          const dx = e.clientX - lastCamPointer.x;
+          const dy = e.clientY - lastCamPointer.y;
+          lastCamPointer = { x: e.clientX, y: e.clientY };
+          camYaw -= dx * 0.0085;
+          camPitch = Math.max(0.12, Math.min(1.25, camPitch + dy * 0.0065));
+        });
+        const stopCamDrag = () => { isCamDragging = false; };
+        window.addEventListener("pointerup", stopCamDrag);
+        window.addEventListener("pointercancel", stopCamDrag);
+      }
     }
 
     function updatePlayerNameTag() {
@@ -2482,10 +2547,14 @@
       if (len > 0.05) {
         moveX /= Math.max(1, len);
         moveZ /= Math.max(1, len);
+        const cosY = Math.cos(camYaw);
+        const sinY = Math.sin(camYaw);
+        const worldDx = moveX * cosY + moveZ * sinY;
+        const worldDz = -moveX * sinY + moveZ * cosY;
         const speed = playerState.ridingJubi ? 1.35 : 0.65;
-        playerState.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, playerState.x + moveX * speed));
-        playerState.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, playerState.z + moveZ * speed));
-        playerState.rotY = Math.atan2(moveX, moveZ);
+        playerState.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, playerState.x + worldDx * speed));
+        playerState.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, playerState.z + worldDz * speed));
+        playerState.rotY = Math.atan2(worldDx, worldDz);
       }
 
       if (playerState.ridingJubi) {
@@ -2541,12 +2610,17 @@
       }
 
       const camDist = playerState.ridingJubi ? 24 : 13;
-      const camHeight = playerState.ridingJubi ? 14 : 7.5;
+      const basePivotY = playerState.ridingJubi ? 5.5 : 1.8;
+      const horizDist = Math.max(2.5, Math.cos(camPitch) * camDist);
+      const vertOffset = Math.sin(camPitch) * camDist;
+      const desiredCamX = playerState.x + Math.sin(camYaw) * horizDist;
+      const desiredCamZ = playerState.z + Math.cos(camYaw) * horizDist;
+      const desiredCamY = Math.max(1.2, basePivotY + vertOffset);
       camera.position.lerp(
-        new THREE.Vector3(playerState.x, camHeight, playerState.z + camDist),
-        0.12
+        new THREE.Vector3(desiredCamX, desiredCamY, desiredCamZ),
+        0.22
       );
-      camera.lookAt(playerState.x, playerState.ridingJubi ? 5 : 1.8, playerState.z);
+      camera.lookAt(playerState.x, basePivotY, playerState.z);
 
       $("hudPlayerTitle").textContent = `${playerState.name} (${playerId})`;
       $("hudRoleBadge").textContent = playerState.role.toUpperCase();
