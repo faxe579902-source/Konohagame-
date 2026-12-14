@@ -398,13 +398,13 @@
       max-width: 100%;
     }
 
-    /* JOYSTICK KIRI BAWAH */
+    /* JOYSTICK KIRI BAWAH (AMAN DARI BAR NAVIGASI HP) */
     .joystick-zone {
       position: absolute;
-      bottom: 22px;
-      left: 22px;
-      width: 130px;
-      height: 130px;
+      bottom: max(46px, env(safe-area-inset-bottom, 46px));
+      left: 18px;
+      width: 116px;
+      height: 116px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.08);
       border: 2px solid rgba(255, 255, 255, 0.22);
@@ -412,10 +412,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 20;
     }
     .joystick-knob {
-      width: 54px;
-      height: 54px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #ff9d5c, #ff6a00);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
@@ -423,15 +424,16 @@
       pointer-events: none;
     }
 
-    /* TOMBOL AKSI & JUTSU KANAN BAWAH */
+    /* TOMBOL AKSI & JUTSU KANAN BAWAH (NAIK & KOMPAK AGAR TIDAK TERPOTONG) */
     .action-cluster {
       position: absolute;
-      bottom: 20px;
-      right: 18px;
+      bottom: max(44px, env(safe-area-inset-bottom, 44px));
+      right: 14px;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 10px;
+      gap: 8px;
+      z-index: 20;
     }
     .action-row {
       display: flex;
@@ -439,40 +441,40 @@
       align-items: center;
     }
     .skill-btn {
-      width: 62px;
-      height: 62px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.3);
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       color: #fff;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 4px;
+      padding: 3px;
       cursor: pointer;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-      line-height: 1.15;
+      line-height: 1.12;
     }
     .skill-btn:active { transform: scale(0.92); }
     .skill-btn.atk {
-      width: 74px;
-      height: 74px;
+      width: 64px;
+      height: 64px;
       background: radial-gradient(circle, #ef4444, #991b1b);
       border-color: #fca5a5;
-      font-size: 13px;
+      font-size: 11.5px;
     }
     .skill-btn.j1 { border-color: #38bdf8; }
     .skill-btn.j2 { border-color: #a855f7; }
     .skill-btn.j3 { border-color: #facc15; }
     .skill-btn.survive {
-      width: 52px;
-      height: 52px;
+      width: 48px;
+      height: 48px;
       border-color: #4ade80;
-      font-size: 10px;
+      font-size: 9.5px;
     }
 
     /* MODAL POPUP IN-GAME */
@@ -1350,26 +1352,109 @@
 
     function buildCharacterMesh(clanColorHex, isFemale) {
       const group = new THREE.Group();
+      const rig = new THREE.Group();
+      group.add(rig);
 
-      const bodyGeo = new THREE.CylinderGeometry(0.45, 0.55, 1.4, 12);
-      const bodyMat = new THREE.MeshLambertMaterial({ color: clanColorHex });
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      body.position.y = 0.9;
-      group.add(body);
+      const clothMat = new THREE.MeshLambertMaterial({ color: clanColorHex });
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xfcd5b5 });
+      const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const hairMat = new THREE.MeshLambertMaterial({ color: isFemale ? 0xbe123c : 0x0f172a });
 
-      const headGeo = new THREE.SphereGeometry(0.38, 14, 14);
-      const headMat = new THREE.MeshLambertMaterial({ color: 0xfcd5b5 });
-      const head = new THREE.Mesh(headGeo, headMat);
-      head.position.y = 1.9;
-      group.add(head);
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.92, 0.44), clothMat);
+      torso.position.y = 1.18;
+      rig.add(torso);
 
-      const bandGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.14, 14);
-      const bandMat = new THREE.MeshLambertMaterial({ color: isFemale ? 0xbe123c : 0x1e293b });
-      const band = new THREE.Mesh(bandGeo, bandMat);
+      // Kepala + ikat kepala shinobi
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), skinMat);
+      head.position.y = 1.96;
+      rig.add(head);
+
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.24, 0.6), hairMat);
+      hair.position.y = 2.18;
+      rig.add(hair);
+
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.6), new THREE.MeshLambertMaterial({ color: 0x334155 }));
       band.position.y = 2.02;
-      group.add(band);
+      rig.add(band);
+
+      // Tangan Kiri & Tangan Kanan (pivot di bahu agar bisa berayun & menyerang)
+      const armGeo = new THREE.BoxGeometry(0.24, 0.78, 0.24);
+      armGeo.translate(0, -0.34, 0);
+
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.54, 1.56, 0);
+      const leftArm = new THREE.Mesh(armGeo, isFemale ? skinMat : clothMat);
+      leftArmPivot.add(leftArm);
+      rig.add(leftArmPivot);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.54, 1.56, 0);
+      const rightArm = new THREE.Mesh(armGeo, isFemale ? skinMat : clothMat);
+      rightArmPivot.add(rightArm);
+      rig.add(rightArmPivot);
+
+      // Kaki Kiri & Kaki Kanan (pivot di pinggul agar bisa melangkah)
+      const legGeo = new THREE.BoxGeometry(0.28, 0.76, 0.3);
+      legGeo.translate(0, -0.38, 0);
+
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.21, 0.74, 0);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLegPivot.add(leftLeg);
+      rig.add(leftLegPivot);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.21, 0.74, 0);
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLegPivot.add(rightLeg);
+      rig.add(rightLegPivot);
+
+      group.userData.rig = rig;
+      group.userData.leftArm = leftArmPivot;
+      group.userData.rightArm = rightArmPivot;
+      group.userData.leftLeg = leftLegPivot;
+      group.userData.rightLeg = rightLegPivot;
+      group.userData.attackAnim = 0;
 
       return group;
+    }
+
+    function animateCharacterLimbs(mesh, isMoving, isDead, nowSec, attackBoost) {
+      if (!mesh || !mesh.userData.leftArm) return;
+      const { rig, leftArm, rightArm, leftLeg, rightLeg } = mesh.userData;
+
+      if (isDead) {
+        rig.rotation.x = -Math.PI / 2;
+        rig.position.y = 0.35;
+        leftArm.rotation.x = -0.4;
+        rightArm.rotation.x = 0.4;
+        return;
+      }
+
+      rig.position.y = 0;
+      if (attackBoost > 0) {
+        rig.rotation.x = 0.18;
+        rightArm.rotation.x = -1.65 * attackBoost;
+        leftArm.rotation.x = 0.45 * attackBoost;
+        return;
+      }
+
+      if (isMoving) {
+        const swing = Math.sin(nowSec * 11) * 0.75;
+        rig.rotation.x = 0.12;
+        leftLeg.rotation.x = swing;
+        rightLeg.rotation.x = -swing;
+        leftArm.rotation.x = -swing * 0.85;
+        rightArm.rotation.x = swing * 0.85;
+      } else {
+        const idle = Math.sin(nowSec * 2.5) * 0.05;
+        rig.rotation.x = 0;
+        leftLeg.rotation.x = 0;
+        rightLeg.rotation.x = 0;
+        leftArm.rotation.x = idle;
+        rightArm.rotation.x = -idle;
+      }
     }
 
     function buildJubi10Mesh() {
@@ -1434,10 +1519,10 @@
       scene.background = new THREE.Color(0x7dd3fc);
       scene.fog = new THREE.FogExp2(0x93c5fd, 0.0022);
 
-      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 900);
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 380);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(1);
 
       const hemiLight = new THREE.HemisphereLight(0xffffff, 0x365314, 0.95);
       scene.add(hemiLight);
@@ -1577,8 +1662,8 @@
     function initPersistentWorldTrees() {
       worldTrees = [];
       let idx = 0;
-      for (let gx = -2400; gx <= 2400; gx += 42) {
-        for (let gz = -2400; gz <= 2400; gz += 42) {
+      for (let gx = -560; gx <= 560; gx += 112) {
+        for (let gz = -560; gz <= 560; gz += 112) {
           idx++;
           const r1 = seededRand(idx * 3 + 1);
           const r2 = seededRand(idx * 3 + 2);
@@ -1655,7 +1740,7 @@
       // 3. Rumput & Semak di sekitar area aktif
       const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
       const bushMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
-      for (let i = 0; i < 420; i++) {
+      for (let i = 0; i < 65; i++) {
         const rx = (seededRand(i * 7 + 11) - 0.5) * 2600;
         const rz = (seededRand(i * 7 + 19) - 0.5) * 2600;
         if (Math.abs(rx - 420) < 20) continue;
@@ -1720,7 +1805,7 @@
         { kind: "rogue", label: "🗡️ Ninja Jahat", hp: 420, hostile: true }
       ];
 
-      for (let i = 0; i < 55; i++) {
+      for (let i = 0; i < 18; i++) {
         const tpl = kinds[i % kinds.length];
         let mx = (seededRand(i * 13 + 5) - 0.5) * 3200;
         let mz = (seededRand(i * 13 + 9) - 0.5) * 3200;
@@ -1967,6 +2052,7 @@
 
     // ==================== SERANGAN DASAR & JUTSU KLAN ====================
     function performBasicAttack() {
+      if (playerMesh && playerMesh.userData) playerMesh.userData.attackAnim = 1.0;
       const bonus = playerState.ridingJubi ? 350 : 85;
       spawnProjectile(playerState.x, playerState.z, playerState.rotY, selectedClan.hex, bonus, 1.2);
       damageNearbyTargets(playerState.x, playerState.z, 9, bonus, "Taijutsu / Kunai");
@@ -1980,6 +2066,7 @@
         return;
       }
 
+      if (playerMesh && playerMesh.userData) playerMesh.userData.attackAnim = 1.0;
       playerState.chakra -= jutsu.cost;
       const totalDmg = jutsu.dmg + (playerState.ridingJubi ? 400 : 0);
 
@@ -2409,6 +2496,16 @@
         playerMesh.position.set(playerState.x, 0, playerState.z);
       }
       playerMesh.rotation.y = playerState.rotY;
+      if (playerMesh && playerMesh.userData) {
+        playerMesh.userData.attackAnim = Math.max(0, (playerMesh.userData.attackAnim || 0) - 0.06);
+        animateCharacterLimbs(
+          playerMesh,
+          len > 0.05,
+          playerState.hp <= 0,
+          (now || performance.now()) * 0.001,
+          playerMesh.userData.attackAnim
+        );
+      }
 
       if (Math.hypot(playerState.x - lastTreeAnchor.x, playerState.z - lastTreeAnchor.z) > 140) {
         lastTreeAnchor = { x: playerState.x, z: playerState.z };
