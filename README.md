@@ -1,0 +1,2 @@
+# Konohagame-
+Game Naruto simple 
