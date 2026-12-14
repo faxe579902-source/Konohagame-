@@ -1086,8 +1086,9 @@
 
         if (snap.exists()) {
           const saved = snap.val() || {};
+          const lockedName = (saved.name && saved.lockedIdentity) ? saved.name : (saved.name || name || "Shinobi");
           playerState = {
-            name: name || saved.name || "Shinobi",
+            name: lockedName,
             gender: saved.gender || selectedGender,
             clanId: saved.clanId || "",
             village: saved.village || "Konoha",
@@ -1236,6 +1237,7 @@
       if (!db || !currentUser || !playerId) return;
       const payload = {
         name: playerState.name,
+        lockedIdentity: true,
         gender: playerState.gender,
         clanId: playerState.clanId,
         village: playerState.village,
@@ -1288,7 +1290,11 @@
     let scene, camera, renderer;
     let playerMesh, jubiMountMesh;
     let remotePlayerMeshes = {};
-    let treeGroup, villageBuildingGroup;
+    let treeGroup, villageBuildingGroup, terrainDetailGroup, mobGroup;
+    let worldTrees = []; // { id, x, z, scale, hp, maxHp, isTall, isLow, mesh, fallenAt, respawning }
+    let worldMobs = [];  // { id, kind, name, x, z, vx, vz, hp, maxHp, isHostile, mesh, deadAt }
+    const TREE_RESPAWN_MS = 5 * 60 * 1000; // 5 menit
+    let currentClimbHeight = 0;
     let projectiles = [];
     let particles = [];
     let joystickVec = { x: 0, y: 0 };
@@ -1462,13 +1468,21 @@
       ocean.position.set(18000, 0.12, 0);
       scene.add(ocean);
 
+      terrainDetailGroup = new THREE.Group();
+      buildWorldGeographyAndNature();
+      scene.add(terrainDetailGroup);
+
       villageBuildingGroup = new THREE.Group();
       createVillageLandmark(0, 0, "Desa Konohagakure", 0xff7b29);
       scene.add(villageBuildingGroup);
 
       treeGroup = new THREE.Group();
-      spawnForestAround(playerState.x, playerState.z);
+      initPersistentWorldTrees();
       scene.add(treeGroup);
+
+      mobGroup = new THREE.Group();
+      initWorldMobs();
+      scene.add(mobGroup);
 
       jubiMountMesh = buildJubi10Mesh();
       jubiMountMesh.visible = playerState.ridingJubi;
@@ -1505,33 +1519,242 @@
       villageBuildingGroup.add(gateLeft, gateRight, roof, tower);
     }
 
-    function spawnForestAround(cx, cz) {
-      while (treeGroup.children.length > 0) {
-        treeGroup.remove(treeGroup.children[0]);
-      }
-      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
-      const leafMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+    function seededRand(seed) {
+      const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    function buildRealisticTreeMesh(variant, scale, isTall, isLow) {
+      const group = new THREE.Group();
+      const trunkMat = new THREE.MeshLambertMaterial({ color: variant % 2 === 0 ? 0x5c3a21 : 0x4a2e19 });
+      const branchMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+      const leafColors = [0x1b5e20, 0x2e7d32, 0x388e3c, 0x43a047];
+      const leafMat = new THREE.MeshLambertMaterial({ color: leafColors[variant % leafColors.length] });
       const fruitMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
 
-      for (let i = 0; i < 160; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 14 + Math.random() * 260;
-        const tx = cx + Math.cos(angle) * dist;
-        const tz = cz + Math.sin(angle) * dist;
-        if (tx > 10000) continue;
+      const baseH = isTall ? 11.5 : (isLow ? 2.6 : 6.0);
+      const baseR = isLow ? 0.35 : (0.45 * scale);
 
-        const tree = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.75, 5, 7), trunkMat);
-        trunk.position.y = 2.5;
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7.5, 8), leafMat);
-        crown.position.y = 7.5;
-        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), fruitMat);
-        fruit.position.set(1.2, 4.2, 0.8);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(baseR * 0.7, baseR * 1.15, baseH, 8), trunkMat);
+      trunk.position.y = baseH / 2;
+      group.add(trunk);
 
-        tree.add(trunk, crown, fruit);
-        tree.position.set(tx, 0, tz);
-        treeGroup.add(tree);
+      // Cabang-cabang realistis (bukan kerucut runcing)
+      const bCount = isLow ? 2 : (isTall ? 5 : 4);
+      for (let i = 0; i < bCount; i++) {
+        const ang = (i / bCount) * Math.PI * 2 + variant * 0.5;
+        const bLen = (isLow ? 1.2 : 2.3) * Math.min(1.6, Math.max(0.8, scale * 0.75));
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(baseR * 0.25, baseR * 0.45, bLen, 6), branchMat);
+        const by = baseH * (0.55 + (i % 3) * 0.15);
+        branch.position.set(Math.cos(ang) * (bLen * 0.42), by, Math.sin(ang) * (bLen * 0.42));
+        branch.rotation.z = -Math.cos(ang) * 0.65;
+        branch.rotation.x = Math.sin(ang) * 0.65;
+        group.add(branch);
+
+        // Tajuk daun membulat (icosahedron/dodecahedron) di ujung cabang
+        const puffR = (isLow ? 1.1 : 2.1) * Math.min(1.7, Math.max(0.8, scale * 0.72));
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(puffR, 1), leafMat);
+        puff.position.set(Math.cos(ang) * (bLen * 0.8), by + puffR * 0.45, Math.sin(ang) * (bLen * 0.8));
+        puff.scale.set(1.15, 0.78, 1.15);
+        group.add(puff);
       }
+
+      // Mahkota utama membulat di puncak
+      const topR = (isLow ? 1.3 : 2.6) * Math.min(1.75, Math.max(0.85, scale * 0.75));
+      const topCrown = new THREE.Mesh(new THREE.DodecahedronGeometry(topR, 1), leafMat);
+      topCrown.position.y = baseH + topR * 0.35;
+      topCrown.scale.set(1.2, 0.8, 1.2);
+      group.add(topCrown);
+
+      // Buah panen untuk bertahan hidup
+      const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 8), fruitMat);
+      fruit.position.set(0.9, Math.min(baseH * 0.75, 4.5), 0.7);
+      group.add(fruit);
+
+      return group;
+    }
+
+    function initPersistentWorldTrees() {
+      worldTrees = [];
+      let idx = 0;
+      for (let gx = -2400; gx <= 2400; gx += 42) {
+        for (let gz = -2400; gz <= 2400; gz += 42) {
+          idx++;
+          const r1 = seededRand(idx * 3 + 1);
+          const r2 = seededRand(idx * 3 + 2);
+          const r3 = seededRand(idx * 3 + 3);
+          const tx = gx + (r1 - 0.5) * 22;
+          const tz = gz + (r2 - 0.5) * 22;
+
+          // Jangan menaruh pohon di atas sungai (sekitar x = 420) atau pusat gerbang desa
+          if (Math.abs(tx - 420) < 28) continue;
+          if (Math.hypot(tx, tz) < 36) continue;
+          if (tx > 9500) continue;
+
+          const isHuge = r3 > 0.84;
+          const isTall = !isHuge && r3 > 0.62;
+          const isLow = r3 < 0.24;
+          const scale = isHuge ? (1.85 + r1 * 0.55) : (isTall ? (1.25 + r1 * 0.25) : (isLow ? 0.75 : (0.95 + r1 * 0.3)));
+          const maxHp = isHuge ? 780 : (isTall ? 420 : (isLow ? 140 : 240));
+
+          const mesh = buildRealisticTreeMesh(idx, scale, isTall || isHuge, isLow);
+          mesh.position.set(tx, 0, tz);
+          treeGroup.add(mesh);
+
+          worldTrees.push({
+            id: "tree_" + idx,
+            x: tx,
+            z: tz,
+            scale,
+            maxHp,
+            hp: maxHp,
+            isTall: isTall || isHuge,
+            isLow,
+            mesh,
+            fallenAt: 0,
+            respawning: false
+          });
+        }
+      }
+    }
+
+    function buildWorldGeographyAndNature() {
+      // 1. Sungai mengalir membelah wilayah hutan
+      const riverGeo = new THREE.PlaneGeometry(36, 50000);
+      const riverMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.88 });
+      const river = new THREE.Mesh(riverGeo, riverMat);
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(420, 0.06, 0);
+      terrainDetailGroup.add(river);
+
+      // 2. Bukit & Pegunungan di berbagai sudut dunia
+      const hillMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
+      const mtnMat = new THREE.MeshLambertMaterial({ color: 0x57534e });
+      const snowMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+
+      const hillCoords = [
+        [-220, -240, 48, 16], [260, -320, 62, 22], [-340, 210, 55, 18],
+        [900, -1400, 140, 45], [-1300, -1200, 170, 55], [1400, 1100, 150, 48]
+      ];
+      hillCoords.forEach(([hx, hz, r, h], i) => {
+        const isMtn = i >= 3;
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(r, h, 12),
+          isMtn ? mtnMat : hillMat
+        );
+        cone.position.set(hx, h * 0.45, hz);
+        terrainDetailGroup.add(cone);
+
+        if (isMtn) {
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.34, h * 0.32, 10), snowMat);
+          cap.position.set(hx, h * 0.78, hz);
+          terrainDetailGroup.add(cap);
+        }
+      });
+
+      // 3. Rumput & Semak di sekitar area aktif
+      const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
+      for (let i = 0; i < 420; i++) {
+        const rx = (seededRand(i * 7 + 11) - 0.5) * 2600;
+        const rz = (seededRand(i * 7 + 19) - 0.5) * 2600;
+        if (Math.abs(rx - 420) < 20) continue;
+
+        if (i % 3 === 0) {
+          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + seededRand(i) * 1.1, 0), bushMat);
+          bush.position.set(rx, 0.75, rz);
+          bush.scale.set(1.2, 0.85, 1.2);
+          terrainDetailGroup.add(bush);
+        } else {
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.35, 5), grassMat);
+          blade.position.set(rx, 0.65, rz);
+          terrainDetailGroup.add(blade);
+        }
+      }
+    }
+
+    // ==================== MOB HEWAN & ZETSU PUTIH / ORANG JAHAT ====================
+    function buildMobMesh(kind) {
+      const g = new THREE.Group();
+      if (kind === "ayam") {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.9), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        body.position.y = 0.55;
+        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.25, 0.35), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+        comb.position.set(0, 1.0, 0.25);
+        g.add(body, comb);
+      } else if (kind === "sapi") {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.25, 2.2), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
+        body.position.y = 0.95;
+        const spot = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.7, 0.9), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+        spot.position.set(0, 1.05, 0.1);
+        g.add(body, spot);
+      } else if (kind === "kecil") {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+        body.position.y = 0.48;
+        g.add(body);
+      } else {
+        // Zetsu Putih & Orang Jahat di Hutan
+        const isZetsu = kind === "zetsu";
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.48, 0.52, 1.45, 10),
+          new THREE.MeshLambertMaterial({ color: isZetsu ? 0xf8fafc : 0x18181b })
+        );
+        body.position.y = 0.85;
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 12, 12),
+          new THREE.MeshLambertMaterial({ color: isZetsu ? 0xe2e8f0 : 0x3f3f46 })
+        );
+        head.position.y = 1.85;
+        g.add(body, head);
+      }
+      return g;
+    }
+
+    function initWorldMobs() {
+      worldMobs = [];
+      const kinds = [
+        { kind: "ayam", label: "🐔 Ayam Hutan", hp: 80, hostile: false },
+        { kind: "sapi", label: "🐄 Sapi Liar", hp: 180, hostile: false },
+        { kind: "kecil", label: "🐿️ Hewan Kecil", hp: 60, hostile: false },
+        { kind: "zetsu", label: "👻 Zetsu Putih", hp: 340, hostile: true },
+        { kind: "rogue", label: "🗡️ Ninja Jahat", hp: 420, hostile: true }
+      ];
+
+      for (let i = 0; i < 55; i++) {
+        const tpl = kinds[i % kinds.length];
+        let mx = (seededRand(i * 13 + 5) - 0.5) * 3200;
+        let mz = (seededRand(i * 13 + 9) - 0.5) * 3200;
+
+        // Zetsu putih & orang jahat muncul di hutan dan TIDAK muncul dekat desa (< 240m dari (0,0))
+        if (tpl.hostile && Math.hypot(mx, mz) < 260) {
+          mx += mx >= 0 ? 340 : -340;
+          mz += mz >= 0 ? 340 : -340;
+        }
+
+        const mesh = buildMobMesh(tpl.kind);
+        mesh.position.set(mx, 0, mz);
+        mobGroup.add(mesh);
+
+        worldMobs.push({
+          id: "mob_" + i,
+          kind: tpl.kind,
+          name: tpl.label,
+          x: mx,
+          z: mz,
+          vx: (seededRand(i * 19 + 1) - 0.5) * 0.14,
+          vz: (seededRand(i * 19 + 2) - 0.5) * 0.14,
+          hp: tpl.hp,
+          maxHp: tpl.hp,
+          isHostile: tpl.hostile,
+          mesh,
+          deadAt: 0
+        });
+      }
+    }
+
+    function spawnForestAround(cx, cz) {
+      // Dipertahankan agar kompatibel dengan panggilan lama tanpa memunculkan pohon acak baru
+      updateTreesRespawnAndClimb(Date.now());
     }
 
     function spawnAll9Bijuu() {
@@ -1713,9 +1936,11 @@
         $("regenIdBtn").disabled = false;
         $("idInput").disabled = false;
         $("playerNameInput").disabled = false;
+        $("idInput").readOnly = false;
+        $("playerNameInput").readOnly = false;
         $("idInput").value = generateRandomId();
         $("playerNameInput").value = "";
-        setLoginStatus("Siap masuk dengan akun lain atau buat ID acak baru.", "good");
+        setLoginStatus("Buat ID & Nama baru yang permanen agar tidak bentrok dengan pemain lain.", "good");
       });
 
       $("closeModalBtn").addEventListener("click", () => {
@@ -1795,6 +2020,44 @@
     }
 
     function damageNearbyTargets(x, z, range, dmg, skillName) {
+      // Serang pohon: makin besar pohon makin susah dihancurkan, bisa tumbang & respawn 5 menit
+      worldTrees.forEach((tr) => {
+        if (tr.respawning || tr.hp <= 0) return;
+        const d = Math.hypot(tr.x - x, tr.z - z);
+        if (d <= range + tr.scale * 1.4) {
+          const effectiveDmg = dmg / Math.max(1, tr.scale * 0.85);
+          tr.hp = Math.max(0, tr.hp - effectiveDmg);
+          tr.mesh.rotation.z = (1 - tr.hp / tr.maxHp) * 0.25;
+          if (tr.hp === 0) {
+            tr.respawning = true;
+            tr.fallenAt = Date.now();
+            tr.mesh.rotation.z = Math.PI / 2;
+            tr.mesh.position.y = 0.6;
+            playerState.hunger = Math.min(100, playerState.hunger + 12);
+            playerState.chakra = Math.min(playerState.maxChakra, playerState.chakra + 45);
+            addLocalFeed(`🌲 Pohon tumbang! Dapat buah/kayu (+Survival & Chakra). Tumbuh lagi dlm 5 menit.`);
+          }
+        }
+      });
+
+      // Serang mob (ayam, sapi, hewan kecil, zetsu putih, ninja jahat)
+      worldMobs.forEach((m) => {
+        if (m.deadAt > 0 || m.hp <= 0) return;
+        const d = Math.hypot(m.x - x, m.z - z);
+        if (d <= range + 2.5) {
+          m.hp = Math.max(0, m.hp - dmg);
+          if (m.hp === 0) {
+            m.deadAt = Date.now();
+            m.mesh.visible = false;
+            const foodGain = m.kind === "sapi" ? 30 : (m.kind === "ayam" ? 22 : 16);
+            const chakraGain = m.isHostile ? 160 : 85;
+            playerState.hunger = Math.min(100, playerState.hunger + foodGain);
+            playerState.chakra = Math.min(playerState.maxChakra, playerState.chakra + chakraGain);
+            addLocalFeed(`${m.name} dikalahkan! +${foodGain}% Makan & +${chakraGain} Chakra.`);
+          }
+        }
+      });
+
       Object.values(bijuuWorldState).forEach((b) => {
         if (b.hp <= 0) return;
         const d = Math.hypot(b.x - x, b.z - z);
@@ -2088,9 +2351,25 @@
         ctx.fillRect(toMapX(b.x) - 1.5, toMapY(b.z) - 1.5, 3, 3);
       });
 
-      ctx.fillStyle = "#38bdf8";
+      // Titik desa Konoha & desa buatan pemain di minimap
+      ctx.fillStyle = "#ff7b29";
+      ctx.beginPath();
+      ctx.arc(toMapX(0), toMapY(0), 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      Object.values(villagesData).forEach((v) => {
+        const vClan = CLANS.find((c) => c.name === v.clan);
+        ctx.fillStyle = vClan ? vClan.color : "#fbbf24";
+        ctx.fillRect(toMapX(v.x || 0) - 2.5, toMapY(v.z || 0) - 2.5, 5, 5);
+      });
+
+      // Pemain lain dengan warna klannya masing-masing
       Object.values(otherPlayers).forEach((p) => {
-        ctx.fillRect(toMapX(p.x || 0) - 2, toMapY(p.z || 0) - 2, 4, 4);
+        const pClan = CLANS.find((c) => c.id === p.clanId);
+        ctx.fillStyle = pClan ? pClan.color : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(toMapX(p.x || 0), toMapY(p.z || 0), 3, 0, Math.PI * 2);
+        ctx.fill();
       });
 
       ctx.fillStyle = "#ffffff";
@@ -2190,7 +2469,79 @@
         renderMinimap();
       }
 
+      updateTreesRespawnAndClimb(now);
+      updateMobsAndRespawn(now);
+      checkPlayerDeathAndRespawn();
+
       renderer.render(scene, camera);
+    }
+
+    function updateTreesRespawnAndClimb(now) {
+      currentClimbHeight = 0;
+      for (let i = 0; i < worldTrees.length; i++) {
+        const tr = worldTrees[i];
+        if (tr.respawning) {
+          if (now - tr.fallenAt >= TREE_RESPAWN_MS) {
+            tr.respawning = false;
+            tr.fallenAt = 0;
+            tr.hp = tr.maxHp;
+            tr.mesh.rotation.set(0, 0, 0);
+            tr.mesh.position.set(tr.x, 0, tr.z);
+          }
+          continue;
+        }
+        if (tr.isTall && Math.hypot(tr.x - playerState.x, tr.z - playerState.z) < 2.4) {
+          currentClimbHeight = Math.max(currentClimbHeight, 5.2 * Math.min(1.6, tr.scale));
+        }
+      }
+      if (!playerState.ridingJubi && playerMesh && currentClimbHeight > 0) {
+        playerMesh.position.y = currentClimbHeight;
+      }
+    }
+
+    function updateMobsAndRespawn(now) {
+      for (let i = 0; i < worldMobs.length; i++) {
+        const m = worldMobs[i];
+        if (m.deadAt > 0) {
+          if (now - m.deadAt >= 25000) {
+            m.deadAt = 0;
+            m.hp = m.maxHp;
+            m.mesh.visible = true;
+          }
+          continue;
+        }
+        m.x += m.vx;
+        m.z += m.vz;
+        if (Math.abs(m.x) > 2200 || Math.abs(m.z) > 2200) {
+          m.vx *= -1;
+          m.vz *= -1;
+        }
+        if (m.isHostile && Math.hypot(m.x - playerState.x, m.z - playerState.z) < 8) {
+          playerState.hp = Math.max(0, playerState.hp - 0.35);
+        }
+        m.mesh.position.set(m.x, 0, m.z);
+        m.mesh.rotation.y = Math.atan2(m.vx, m.vz);
+      }
+    }
+
+    let isRespawningFromDeath = false;
+    function checkPlayerDeathAndRespawn() {
+      if (playerState.hp <= 0 && !isRespawningFromDeath) {
+        isRespawningFromDeath = true;
+        addLocalFeed("💀 Kamu tumbang! Respawn kembali ke titik awal Konoha (0, 0)...");
+        playerState.x = 0;
+        playerState.z = 0;
+        playerState.hp = playerState.maxHp;
+        playerState.chakra = playerState.maxChakra;
+        playerState.hunger = Math.max(60, playerState.hunger);
+        playerState.ridingJubi = false;
+        if (jubiMountMesh) jubiMountMesh.visible = false;
+        updatePlayerNameTag();
+        saveProfileToDB();
+        setTimeout(() => {
+          isRespawningFromDeath = false;
+        }, 1200);
+      }
     }
 
     // ==================== BOOT INISIALISASI FIREBASE (MENIRU INDEX_3.HTML) ====================
@@ -2220,7 +2571,10 @@
         if (savedLocal && savedLocal.id && savedLocal.name) {
           $("idInput").value = savedLocal.id;
           $("playerNameInput").value = savedLocal.name;
-          setLoginStatus("Akun tersimpan ditemukan (" + savedLocal.id + "). Silakan lanjut atau ganti nama/ID.", "good");
+          $("idInput").readOnly = true;
+          $("playerNameInput").readOnly = true;
+          $("regenIdBtn").disabled = true;
+          setLoginStatus("Akun permanen tersimpan (" + savedLocal.id + " • " + savedLocal.name + "). Nama & ID terkunci agar tidak bentrok.", "good");
         } else {
           $("idInput").value = await findUniqueRandomId();
           setLoginStatus("Firebase siap. ID acak sudah dibuat — isi nama lalu klik SIMPAN & PILIH KLAN.", "good");
