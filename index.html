@@ -1715,52 +1715,87 @@
       return group;
     }
 
+    function populateAroundPoint(centerX, centerZ) {
+      const hillMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
+      const mtnMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      const snowMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+      const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+
+      // Buat gunung/bukit bertingkat di sekitar centerX, centerZ
+      const offsets = [
+        [-42, -48, 22, 11], [48, -42, 26, 14], [-52, 38, 24, 12], [56, 46, 30, 17]
+      ];
+      offsets.forEach(([ox, oz, r, h], i) => {
+        const hx = centerX + ox;
+        const hz = centerZ + oz;
+        if (worldMountains.some((m) => Math.hypot(m.x - hx, m.z - hz) < 28)) return;
+        const isMtn = i >= 2;
+        const stepCount = 3;
+        for (let s = 0; s < stepCount; s++) {
+          const frac = 1 - s * 0.26;
+          const stepH = h / stepCount;
+          const stepMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(r * frac * 0.72, r * frac, stepH, 14),
+            s === stepCount - 1 && isMtn ? snowMat : (isMtn ? mtnMat : hillMat)
+          );
+          stepMesh.position.set(hx, s * stepH + stepH * 0.5, hz);
+          terrainDetailGroup.add(stepMesh);
+        }
+        worldMountains.push({ x: hx, z: hz, radius: r, height: h });
+      });
+
+      // Buat pohon realistis melingkar di sekitar centerX, centerZ
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        const dist = 12 + (i % 4) * 14;
+        const tx = centerX + Math.cos(ang) * dist;
+        const tz = centerZ + Math.sin(ang) * dist;
+        if (worldTrees.some((tr) => Math.hypot(tr.x - tx, tr.z - tz) < 8)) continue;
+
+        const idx = worldTrees.length + 1;
+        const scale = 0.95 + (i % 3) * 0.35;
+        const mesh = buildRealisticTreeMesh(idx, scale, i % 3 === 1, i % 4 === 0);
+        mesh.position.set(tx, 0, tz);
+        treeGroup.add(mesh);
+
+        worldTrees.push({
+          id: "tree_" + idx,
+          x: tx,
+          z: tz,
+          scale,
+          maxHp: 260,
+          hp: 260,
+          isTall: i % 3 === 1,
+          isLow: i % 4 === 0,
+          mesh,
+          fallenAt: 0,
+          respawning: false
+        });
+      }
+
+      // Semak & rumput di sekitar centerX, centerZ
+      for (let i = 0; i < 40; i++) {
+        const rx = centerX + (seededRand(idxOrSeed(centerX, centerZ, i)) - 0.5) * 130;
+        const rz = centerZ + (seededRand(idxOrSeed(centerX, centerZ, i + 77)) - 0.5) * 130;
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), i % 2 === 0 ? bushMat : grassMat);
+        bush.position.set(rx, 0.5, rz);
+        terrainDetailGroup.add(bush);
+      }
+    }
+
+    function idxOrSeed(x, z, k) {
+      return Math.abs(Math.floor(x * 0.13 + z * 0.17 + k * 19)) + 1;
+    }
+
     function initPersistentWorldTrees() {
       worldTrees = [];
-      let idx = 0;
-      for (let gx = -540; gx <= 540; gx += 36) {
-        for (let gz = -540; gz <= 540; gz += 36) {
-          idx++;
-          const r1 = seededRand(idx * 3 + 1);
-          const r2 = seededRand(idx * 3 + 2);
-          const r3 = seededRand(idx * 3 + 3);
-          const tx = gx + (r1 - 0.5) * 16;
-          const tz = gz + (r2 - 0.5) * 16;
-
-          if (Math.abs(tx - 420) < 24) continue;
-          if (Math.hypot(tx, tz) < 24) continue;
-          if (tx > 9500) continue;
-
-          const isHuge = r3 > 0.84;
-          const isTall = !isHuge && r3 > 0.60;
-          const isLow = r3 < 0.25;
-          const scale = isHuge ? (1.75 + r1 * 0.45) : (isTall ? (1.2 + r1 * 0.25) : (isLow ? 0.75 : (0.95 + r1 * 0.25)));
-          const maxHp = isHuge ? 780 : (isTall ? 420 : (isLow ? 140 : 240));
-
-          const mesh = buildRealisticTreeMesh(idx, scale, isTall || isHuge, isLow);
-          mesh.position.set(tx, 0, tz);
-          treeGroup.add(mesh);
-
-          worldTrees.push({
-            id: "tree_" + idx,
-            x: tx,
-            z: tz,
-            scale,
-            maxHp,
-            hp: maxHp,
-            isTall: isTall || isHuge,
-            isLow,
-            mesh,
-            fallenAt: 0,
-            respawning: false
-          });
-        }
-      }
+      populateAroundPoint(0, 0);
+      populateAroundPoint(playerState.x, playerState.z);
     }
 
     function buildWorldGeographyAndNature() {
       worldMountains = [];
-      // 1. Dasar sungai + air sungai transparan
       const riverBedGeo = new THREE.PlaneGeometry(36, 50000);
       const riverBedMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
       const riverBed = new THREE.Mesh(riverBedGeo, riverBedMat);
@@ -1774,51 +1809,6 @@
       river.rotation.x = -Math.PI / 2;
       river.position.set(420, 0.06, 0);
       terrainDetailGroup.add(river);
-
-      // 2. Bukit & Pegunungan bertingkat agar bisa dinaiki pemain
-      const hillMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
-      const mtnMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
-      const snowMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-
-      const hillCoords = [
-        [-115, -135, 36, 12], [145, -165, 42, 15], [-175, 130, 38, 12],
-        [240, -240, 56, 22], [-290, -260, 62, 26], [310, 230, 54, 20]
-      ];
-      hillCoords.forEach(([hx, hz, r, h], i) => {
-        const isMtn = i >= 3;
-        const stepCount = 3;
-        for (let s = 0; s < stepCount; s++) {
-          const frac = 1 - s * 0.28;
-          const stepH = h / stepCount;
-          const stepMesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(r * frac * 0.72, r * frac, stepH, 14),
-            s === stepCount - 1 && isMtn ? snowMat : (isMtn ? mtnMat : hillMat)
-          );
-          stepMesh.position.set(hx, s * stepH + stepH * 0.5, hz);
-          terrainDetailGroup.add(stepMesh);
-        }
-        worldMountains.push({ x: hx, z: hz, radius: r, height: h });
-      });
-
-      // 3. Rumput & Semak lebat di sekitar hutan & desa
-      const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
-      const bushMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
-      for (let i = 0; i < 420; i++) {
-        const rx = (seededRand(i * 7 + 11) - 0.5) * 1120;
-        const rz = (seededRand(i * 7 + 19) - 0.5) * 1120;
-        if (Math.abs(rx - 420) < 20) continue;
-
-        if (i % 2 === 0) {
-          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + seededRand(i) * 0.9, 0), bushMat);
-          bush.position.set(rx, 0.55, rz);
-          bush.scale.set(1.25, 0.78, 1.25);
-          terrainDetailGroup.add(bush);
-        } else {
-          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.2, 5), grassMat);
-          blade.position.set(rx, 0.6, rz);
-          terrainDetailGroup.add(blade);
-        }
-      }
     }
 
     // ==================== MOB HEWAN & ZETSU PUTIH / ORANG JAHAT ====================
@@ -1901,7 +1891,7 @@
     }
 
     function spawnForestAround(cx, cz) {
-      // Dipertahankan agar kompatibel dengan panggilan lama tanpa memunculkan pohon acak baru
+      populateAroundPoint(cx, cz);
       updateTreesRespawnAndClimb(Date.now());
     }
 
@@ -2530,7 +2520,7 @@
       const h = mc.height;
       const cx = w / 2;
       const cy = h / 2;
-      const viewRadius = 620;
+      const viewRadius = 110;
       const scale = (w * 0.46) / viewRadius;
 
       ctx.clearRect(0, 0, w, h);
