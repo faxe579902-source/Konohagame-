@@ -681,6 +681,7 @@
     <!-- TOMBOL AKSI, JUTSU & SURVIVAL KANAN BAWAH -->
     <div class="action-cluster">
       <div class="action-row">
+        <button class="skill-btn survive" id="btnJump" title="Loncat (Tombol J)">⬆️<br>Loncat</button>
         <button class="skill-btn survive" id="btnEat" title="Makan Buah/Ramen (+Survival & HP)">🍖<br>Makan</button>
         <button class="skill-btn survive" id="btnChakraCharge" title="Fokus Chakra (+Chakra)">🧘<br>Chakra</button>
         <button class="skill-btn j1" id="btnJutsu1">JUTSU 1</button>
@@ -1347,6 +1348,9 @@
     let camPitch = 0.42;
     let isCamDragging = false;
     let lastCamPointer = { x: 0, y: 0 };
+    let playerPosY = 0;
+    let playerVelY = 0;
+    let worldMountains = [];
 
     const WORLD_HALF = 25000; // 50km x 50km (-25.000m s/d +25.000m)
 
@@ -1590,12 +1594,19 @@
       desert.position.set(-15000, 0.08, 15000);
       scene.add(desert);
 
-      // Lautan Timur
+      // Dasar lautan + air transparan
+      const seabedGeo = new THREE.PlaneGeometry(18000, 50000);
+      const seabedMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
+      const seabed = new THREE.Mesh(seabedGeo, seabedMat);
+      seabed.rotation.x = -Math.PI / 2;
+      seabed.position.set(18000, -1.2, 0);
+      scene.add(seabed);
+
       const oceanGeo = new THREE.PlaneGeometry(18000, 50000);
-      const oceanMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+      const oceanMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
       const ocean = new THREE.Mesh(oceanGeo, oceanMat);
       ocean.rotation.x = -Math.PI / 2;
-      ocean.position.set(18000, 0.12, 0);
+      ocean.position.set(18000, 0.14, 0);
       scene.add(ocean);
 
       terrainDetailGroup = new THREE.Group();
@@ -1707,24 +1718,23 @@
     function initPersistentWorldTrees() {
       worldTrees = [];
       let idx = 0;
-      for (let gx = -560; gx <= 560; gx += 112) {
-        for (let gz = -560; gz <= 560; gz += 112) {
+      for (let gx = -540; gx <= 540; gx += 36) {
+        for (let gz = -540; gz <= 540; gz += 36) {
           idx++;
           const r1 = seededRand(idx * 3 + 1);
           const r2 = seededRand(idx * 3 + 2);
           const r3 = seededRand(idx * 3 + 3);
-          const tx = gx + (r1 - 0.5) * 22;
-          const tz = gz + (r2 - 0.5) * 22;
+          const tx = gx + (r1 - 0.5) * 16;
+          const tz = gz + (r2 - 0.5) * 16;
 
-          // Jangan menaruh pohon di atas sungai (sekitar x = 420) atau pusat gerbang desa
-          if (Math.abs(tx - 420) < 28) continue;
-          if (Math.hypot(tx, tz) < 36) continue;
+          if (Math.abs(tx - 420) < 24) continue;
+          if (Math.hypot(tx, tz) < 24) continue;
           if (tx > 9500) continue;
 
           const isHuge = r3 > 0.84;
-          const isTall = !isHuge && r3 > 0.62;
-          const isLow = r3 < 0.24;
-          const scale = isHuge ? (1.85 + r1 * 0.55) : (isTall ? (1.25 + r1 * 0.25) : (isLow ? 0.75 : (0.95 + r1 * 0.3)));
+          const isTall = !isHuge && r3 > 0.60;
+          const isLow = r3 < 0.25;
+          const scale = isHuge ? (1.75 + r1 * 0.45) : (isTall ? (1.2 + r1 * 0.25) : (isLow ? 0.75 : (0.95 + r1 * 0.25)));
           const maxHp = isHuge ? 780 : (isTall ? 420 : (isLow ? 140 : 240));
 
           const mesh = buildRealisticTreeMesh(idx, scale, isTall || isHuge, isLow);
@@ -1749,55 +1759,63 @@
     }
 
     function buildWorldGeographyAndNature() {
-      // 1. Sungai mengalir membelah wilayah hutan
+      worldMountains = [];
+      // 1. Dasar sungai + air sungai transparan
+      const riverBedGeo = new THREE.PlaneGeometry(36, 50000);
+      const riverBedMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
+      const riverBed = new THREE.Mesh(riverBedGeo, riverBedMat);
+      riverBed.rotation.x = -Math.PI / 2;
+      riverBed.position.set(420, -0.8, 0);
+      terrainDetailGroup.add(riverBed);
+
       const riverGeo = new THREE.PlaneGeometry(36, 50000);
-      const riverMat = new THREE.MeshLambertMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.88 });
+      const riverMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 });
       const river = new THREE.Mesh(riverGeo, riverMat);
       river.rotation.x = -Math.PI / 2;
       river.position.set(420, 0.06, 0);
       terrainDetailGroup.add(river);
 
-      // 2. Bukit & Pegunungan di berbagai sudut dunia
+      // 2. Bukit & Pegunungan bertingkat agar bisa dinaiki pemain
       const hillMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
-      const mtnMat = new THREE.MeshLambertMaterial({ color: 0x57534e });
+      const mtnMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
       const snowMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
 
       const hillCoords = [
-        [-220, -240, 48, 16], [260, -320, 62, 22], [-340, 210, 55, 18],
-        [900, -1400, 140, 45], [-1300, -1200, 170, 55], [1400, 1100, 150, 48]
+        [-115, -135, 36, 12], [145, -165, 42, 15], [-175, 130, 38, 12],
+        [240, -240, 56, 22], [-290, -260, 62, 26], [310, 230, 54, 20]
       ];
       hillCoords.forEach(([hx, hz, r, h], i) => {
         const isMtn = i >= 3;
-        const cone = new THREE.Mesh(
-          new THREE.ConeGeometry(r, h, 12),
-          isMtn ? mtnMat : hillMat
-        );
-        cone.position.set(hx, h * 0.45, hz);
-        terrainDetailGroup.add(cone);
-
-        if (isMtn) {
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.34, h * 0.32, 10), snowMat);
-          cap.position.set(hx, h * 0.78, hz);
-          terrainDetailGroup.add(cap);
+        const stepCount = 3;
+        for (let s = 0; s < stepCount; s++) {
+          const frac = 1 - s * 0.28;
+          const stepH = h / stepCount;
+          const stepMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(r * frac * 0.72, r * frac, stepH, 14),
+            s === stepCount - 1 && isMtn ? snowMat : (isMtn ? mtnMat : hillMat)
+          );
+          stepMesh.position.set(hx, s * stepH + stepH * 0.5, hz);
+          terrainDetailGroup.add(stepMesh);
         }
+        worldMountains.push({ x: hx, z: hz, radius: r, height: h });
       });
 
-      // 3. Rumput & Semak di sekitar area aktif
+      // 3. Rumput & Semak lebat di sekitar hutan & desa
       const grassMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
-      const bushMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
-      for (let i = 0; i < 65; i++) {
-        const rx = (seededRand(i * 7 + 11) - 0.5) * 2600;
-        const rz = (seededRand(i * 7 + 19) - 0.5) * 2600;
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+      for (let i = 0; i < 420; i++) {
+        const rx = (seededRand(i * 7 + 11) - 0.5) * 1120;
+        const rz = (seededRand(i * 7 + 19) - 0.5) * 1120;
         if (Math.abs(rx - 420) < 20) continue;
 
-        if (i % 3 === 0) {
-          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + seededRand(i) * 1.1, 0), bushMat);
-          bush.position.set(rx, 0.75, rz);
-          bush.scale.set(1.2, 0.85, 1.2);
+        if (i % 2 === 0) {
+          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + seededRand(i) * 0.9, 0), bushMat);
+          bush.position.set(rx, 0.55, rz);
+          bush.scale.set(1.25, 0.78, 1.25);
           terrainDetailGroup.add(bush);
         } else {
-          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.35, 5), grassMat);
-          blade.position.set(rx, 0.65, rz);
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.2, 5), grassMat);
+          blade.position.set(rx, 0.6, rz);
           terrainDetailGroup.add(blade);
         }
       }
@@ -1850,15 +1868,15 @@
         { kind: "rogue", label: "🗡️ Ninja Jahat", hp: 420, hostile: true }
       ];
 
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 45; i++) {
         const tpl = kinds[i % kinds.length];
-        let mx = (seededRand(i * 13 + 5) - 0.5) * 3200;
-        let mz = (seededRand(i * 13 + 9) - 0.5) * 3200;
+        let mx = (seededRand(i * 13 + 5) - 0.5) * 960;
+        let mz = (seededRand(i * 13 + 9) - 0.5) * 960;
 
-        // Zetsu putih & orang jahat muncul di hutan dan TIDAK muncul dekat desa (< 240m dari (0,0))
-        if (tpl.hostile && Math.hypot(mx, mz) < 260) {
-          mx += mx >= 0 ? 340 : -340;
-          mz += mz >= 0 ? 340 : -340;
+        if (Math.abs(mx - 420) < 26) mx -= 36;
+        if (tpl.hostile && Math.hypot(mx, mz) < 95) {
+          mx += mx >= 0 ? 120 : -120;
+          mz += mz >= 0 ? 120 : -120;
         }
 
         const mesh = buildMobMesh(tpl.kind);
@@ -1871,8 +1889,8 @@
           name: tpl.label,
           x: mx,
           z: mz,
-          vx: (seededRand(i * 19 + 1) - 0.5) * 0.14,
-          vz: (seededRand(i * 19 + 2) - 0.5) * 0.14,
+          vx: (seededRand(i * 19 + 1) - 0.5) * 0.16,
+          vz: (seededRand(i * 19 + 2) - 0.5) * 0.16,
           hp: tpl.hp,
           maxHp: tpl.hp,
           isHostile: tpl.hostile,
@@ -2026,8 +2044,20 @@
       zone.addEventListener("pointerup", resetJoy);
       zone.addEventListener("pointercancel", resetJoy);
 
+      function triggerJump() {
+        const groundY = getTerrainHeightAt(playerState.x, playerState.z);
+        if (playerPosY <= groundY + 0.15) {
+          playerVelY = 0.62;
+        }
+      }
+
+      if ($("btnJump")) {
+        $("btnJump").addEventListener("click", triggerJump);
+      }
+
       window.addEventListener("keydown", (e) => {
         keysPressed[e.key.toLowerCase()] = true;
+        if (e.key.toLowerCase() === "j") triggerJump();
         if (e.key === " ") performBasicAttack();
         if (e.key === "1") castClanJutsu(0);
         if (e.key === "2") castClanJutsu(1);
@@ -2480,54 +2510,102 @@
       return "🌳 Rimba Negara Api";
     }
 
+    function getTerrainHeightAt(wx, wz) {
+      let hGround = 0;
+      for (let i = 0; i < worldMountains.length; i++) {
+        const m = worldMountains[i];
+        const dist = Math.hypot(wx - m.x, wz - m.z);
+        if (dist < m.radius) {
+          const factor = 1 - dist / m.radius;
+          hGround = Math.max(hGround, factor * m.height * 0.85);
+        }
+      }
+      return Math.max(hGround, currentClimbHeight);
+    }
+
     function renderMinimap() {
       const mc = $("minimapCanvas");
       const ctx = mc.getContext("2d");
       const w = mc.width;
       const h = mc.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const viewRadius = 620;
+      const scale = (w * 0.46) / viewRadius;
 
-      ctx.fillStyle = "#14532d";
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#123f24";
       ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = "#b45309";
-      ctx.fillRect(0, h * 0.65, w * 0.35, h * 0.35);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(camYaw);
 
-      ctx.fillStyle = "#0369a1";
-      ctx.fillRect(w * 0.72, 0, w * 0.28, h);
-
-      const toMapX = (wx) => ((wx + WORLD_HALF) / (WORLD_HALF * 2)) * w;
-      const toMapY = (wz) => ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * h;
-
-      ctx.fillStyle = "#facc15";
-      BIJUU_TEMPLATES.forEach((b) => {
-        ctx.fillRect(toMapX(b.x) - 1.5, toMapY(b.z) - 1.5, 3, 3);
+      const toLocal = (wx, wz) => ({
+        x: (wx - playerState.x) * scale,
+        y: (wz - playerState.z) * scale
       });
 
-      // Titik desa Konoha & desa buatan pemain di minimap
-      ctx.fillStyle = "#ff7b29";
-      ctx.beginPath();
-      ctx.arc(toMapX(0), toMapY(0), 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      const riv = toLocal(420, playerState.z);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.fillRect(riv.x - 14 * scale, -h * 1.4, 28 * scale, h * 2.8);
 
-      Object.values(villagesData).forEach((v) => {
-        const vClan = CLANS.find((c) => c.name === v.clan);
-        ctx.fillStyle = vClan ? vClan.color : "#fbbf24";
-        ctx.fillRect(toMapX(v.x || 0) - 2.5, toMapY(v.z || 0) - 2.5, 5, 5);
-      });
-
-      // Pemain lain dengan warna klannya masing-masing
-      Object.values(otherPlayers).forEach((p) => {
-        const pClan = CLANS.find((c) => c.id === p.clanId);
-        ctx.fillStyle = pClan ? pClan.color : "#38bdf8";
+      worldMountains.forEach((m) => {
+        const p = toLocal(m.x, m.z);
+        ctx.fillStyle = "#94a3b8";
         ctx.beginPath();
-        ctx.arc(toMapX(p.x || 0), toMapY(p.z || 0), 3, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, Math.max(4, m.radius * scale), 0, Math.PI * 2);
         ctx.fill();
       });
 
+      ctx.fillStyle = "#4ade80";
+      for (let i = 0; i < worldTrees.length; i += 2) {
+        const tr = worldTrees[i];
+        if (tr.respawning) continue;
+        const p = toLocal(tr.x, tr.z);
+        if (Math.abs(p.x) < cx + 10 && Math.abs(p.y) < cy + 10) {
+          ctx.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4);
+        }
+      }
+
+      for (let i = 0; i < worldMobs.length; i++) {
+        const m = worldMobs[i];
+        if (m.deadAt > 0) continue;
+        const p = toLocal(m.x, m.z);
+        if (Math.abs(p.x) < cx + 12 && Math.abs(p.y) < cy + 12) {
+          ctx.fillStyle = m.isHostile ? "#ef4444" : "#facc15";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      Object.values(otherPlayers).forEach((p) => {
+        const pt = toLocal(p.x || 0, p.z || 0);
+        const pClan = CLANS.find((c) => c.id === p.clanId);
+        ctx.fillStyle = pClan ? pClan.color : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+
+      // Logo player segitiga di minimap
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(playerState.rotY - camYaw);
       ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(toMapX(playerState.x), toMapY(playerState.z), 3.2, 0, Math.PI * 2);
+      ctx.moveTo(0, -7);
+      ctx.lineTo(-5.5, 5.5);
+      ctx.lineTo(5.5, 5.5);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     // ==================== MAIN GAME LOOP ====================
@@ -2557,12 +2635,20 @@
         playerState.rotY = Math.atan2(worldDx, worldDz);
       }
 
+      const groundHere = getTerrainHeightAt(playerState.x, playerState.z);
+      playerPosY += playerVelY;
+      playerVelY -= 0.032;
+      if (playerPosY <= groundHere) {
+        playerPosY = groundHere;
+        playerVelY = 0;
+      }
+
       if (playerState.ridingJubi) {
-        jubiMountMesh.position.set(playerState.x, 0, playerState.z);
+        jubiMountMesh.position.set(playerState.x, groundHere, playerState.z);
         jubiMountMesh.rotation.y = playerState.rotY;
-        playerMesh.position.set(playerState.x, 6.8, playerState.z);
+        playerMesh.position.set(playerState.x, groundHere + 6.8, playerState.z);
       } else {
-        playerMesh.position.set(playerState.x, 0, playerState.z);
+        playerMesh.position.set(playerState.x, playerPosY, playerState.z);
       }
       playerMesh.rotation.y = playerState.rotY;
       if (playerMesh && playerMesh.userData) {
@@ -2610,7 +2696,7 @@
       }
 
       const camDist = playerState.ridingJubi ? 24 : 13;
-      const basePivotY = playerState.ridingJubi ? 5.5 : 1.8;
+      const basePivotY = (playerState.ridingJubi ? 5.5 : 1.8) + playerPosY;
       const horizDist = Math.max(2.5, Math.cos(camPitch) * camDist);
       const vertOffset = Math.sin(camPitch) * camDist;
       const desiredCamX = playerState.x + Math.sin(camYaw) * horizDist;
