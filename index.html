@@ -113,29 +113,26 @@
       -webkit-user-select: text;
     }
     input:focus { border-color: var(--accent); }
-    .id-box {
-      display: flex;
+    .id-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #0d141d;
-      border: 1px dashed #475569;
-      padding: 11px 14px;
-      border-radius: 12px;
-      font-family: monospace;
-      font-size: 15px;
-      color: var(--gold);
     }
     .btn-small {
-      padding: 7px 12px;
-      font-size: 12px;
-      border-radius: 8px;
+      padding: 12px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border-radius: 10px;
       background: #273647;
       color: #e2e8f0;
       border: 1px solid #3c5066;
       cursor: pointer;
       width: auto;
+      white-space: nowrap;
     }
+    .btn-small:hover:not(:disabled) { background: #334155; }
+    .btn-small:disabled { opacity: 0.45; cursor: not-allowed; }
     .gender-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -186,6 +183,7 @@
       border-radius: 10px;
       margin-top: 12px;
       border-left: 3px solid #475569;
+      overflow-wrap: anywhere;
     }
     .status.good { color: var(--green); border-left-color: var(--green); }
     .status.bad { color: var(--red); border-left-color: var(--red); }
@@ -286,7 +284,7 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 14px;
       padding: 10px 14px;
-      min-width: 225px;
+      min-width: 230px;
       backdrop-filter: blur(6px);
       pointer-events: auto;
     }
@@ -294,9 +292,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       font-size: 13px;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .badge-role {
       font-size: 10px;
@@ -306,9 +305,7 @@
       color: #000;
       font-weight: 900;
     }
-    .bar-wrap {
-      margin-bottom: 5px;
-    }
+    .bar-wrap { margin-bottom: 5px; }
     .bar-label {
       display: flex;
       justify-content: space-between;
@@ -323,10 +320,7 @@
       border-radius: 99px;
       overflow: hidden;
     }
-    .bar-fill {
-      height: 100%;
-      transition: width 0.15s;
-    }
+    .bar-fill { height: 100%; transition: width 0.15s; }
     .hp-fill { background: linear-gradient(90deg, #ef4444, #22c55e); }
     .cp-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); }
     .hunger-fill { background: linear-gradient(90deg, #d97706, #facc15); }
@@ -481,7 +475,7 @@
       font-size: 10px;
     }
 
-    /* MODAL POPUP IN-GAME (DESA, HOKAGE, PERANG, KAWIN, BIJUU/JUBI) */
+    /* MODAL POPUP IN-GAME */
     .modal-backdrop {
       position: absolute;
       inset: 0;
@@ -555,20 +549,21 @@
       </header>
 
       <section class="panel">
-        <h2 class="section-title">🥷 Buat Karakter Shinobi</h2>
+        <h2 class="section-title">🆔 Akun &amp; Karakter Shinobi</h2>
 
         <div style="margin-bottom:14px;">
-          <label for="playerNameInput">Nama Shinobi (Kustom 3–16 Karakter)</label>
-          <input id="playerNameInput" maxlength="16" placeholder="Contoh: Naruto Uzumaki / KageBaru">
+          <label for="idInput">ID Shinobi Otomatis (Cek Unik Database / Masukkan ID Lama)</label>
+          <div class="id-row">
+            <input id="idInput" maxlength="16" autocomplete="off" placeholder="KN-XXXXXXXX">
+            <button type="button" id="regenIdBtn" class="btn-small">🎲 Acak ID</button>
+            <button type="button" id="copyIdBtn1" class="btn-small">📋 Salin</button>
+          </div>
+          <small style="color:var(--muted);font-size:11.5px;">ID dibuat otomatis agar tidak bentrok dengan pemain lain. Simpan ID kamu untuk login di perangkat lain.</small>
         </div>
 
         <div style="margin-bottom:14px;">
-          <label>ID Shinobi Otomatis (Cek Unik Database)</label>
-          <div class="id-box">
-            <span id="autoPlayerId">SHINOBI-000000</span>
-            <button type="button" id="regenIdBtn" class="btn-small">🔄 Acak ID Baru</button>
-          </div>
-          <small style="color:var(--muted);font-size:11.5px;">Sistem otomatis mengecek database; jika ID sama, otomatis diganti ID unik lain.</small>
+          <label for="playerNameInput">Nama Shinobi (Kustom 2–16 Karakter)</label>
+          <input id="playerNameInput" maxlength="16" minlength="2" placeholder="Contoh: Naruto / Sasuke">
         </div>
 
         <div style="margin-bottom:18px;">
@@ -579,20 +574,20 @@
           </div>
         </div>
 
-        <button id="toPage2Btn" class="primary-btn">MULAI PILIH KLAN ➔</button>
-        <p id="statusPage1" class="status">Menghubungkan ke Firebase Realtime Database...</p>
+        <button id="toPage2Btn" class="primary-btn">SIMPAN &amp; PILIH KLAN ➔</button>
+        <p id="statusPage1" class="status">Memuat Firebase...</p>
       </section>
 
       <section class="panel">
         <h2 class="section-title">📜 Deskripsi Dunia &amp; Fitur Game</h2>
         <p style="font-size:13.5px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;">
-          Selamat datang di <strong>Konoha Ninja Chronicles 3D</strong>, game RPG Open-World Multiplayer berbasis browser dan GitHub Pages yang terhubung langsung dengan <strong>Firebase Realtime Database</strong>.
+          Selamat datang di <strong>Konoha Ninja Chronicles 3D</strong>, game RPG Open-World Multiplayer berbasis browser &amp; GitHub Pages yang terhubung langsung dengan <strong>Firebase Realtime Database</strong>.
         </p>
         <ul style="font-size:13px;color:#cbd5e1;line-height:1.65;padding-left:18px;margin:0;">
-          <li><strong>Dunia Luas 50km × 50km:</strong> Jelajahi hutan lebat Konoha, padang gurun Sunagakure, lautan luas, dan pegunungan tinggi dalam tampilan 3D penuh.</li>
+          <li><strong>Dunia Luas 50km × 50km:</strong> Jelajahi Hutan Konoha, Padang Gurun Sunagakure, Lautan Timur, dan Kawah Api dalam tampilan 3D penuh.</li>
           <li><strong>10 Klan Legendaris:</strong> Uchiha, Uzumaki, Hyūga, Nara, Akimichi, Yamanaka, Inuzuka, Aburame, Sarutobi, dan Senju — lengkap dengan HP, Chakra, Elemen, Wilayah Klan, dan 3 Jutsu khusus!</li>
-          <li><strong>Sistem Politik &amp; Sosial Multiplayer:</strong> Dirikan desa sendiri, klaim wilayah elemen, diangkat menjadi <strong>Hokage / Kage</strong>, deklarasikan perang antar desa, hingga fitur <strong>Kawin / Menikah</strong> antar pemain!</li>
-          <li><strong>Bertahan Hidup &amp; Berburu 9 Bijuu → Jubi Ekor 10:</strong> Tebang/panen pohon buah untuk bertahan hidup, jinakkan 9 Bijuu (Shukaku hingga Kurama) di berbagai bioma, lalu gabungkan semuanya menjadi <strong>Jubi Ekor 10</strong> yang bisa dikendalikan!</li>
+          <li><strong>Politik &amp; Sosial Multiplayer:</strong> Dirikan desa sendiri, klaim wilayah elemen, diangkat menjadi <strong>Hokage / Kage</strong>, deklarasikan perang antar desa, hingga fitur <strong>Kawin / Menikah</strong> antar pemain!</li>
+          <li><strong>Bertahan Hidup &amp; Berburu 9 Bijuu → Jubi Ekor 10:</strong> Panen buah pohon hutan untuk bertahan hidup, jinakkan 9 Bijuu di berbagai tempat, lalu gabungkan menjadi <strong>Jubi Ekor 10</strong> yang bisa dikendalikan!</li>
         </ul>
       </section>
     </div>
@@ -610,7 +605,7 @@
       <section class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <span id="summaryIdentity" style="font-size:13px;color:var(--gold);font-weight:700;"></span>
-          <button type="button" id="backToPage1Btn" class="btn-small">⬅ Kembali</button>
+          <button type="button" id="backToPage1Btn" class="btn-small">⬅ Ganti Nama / ID</button>
         </div>
 
         <div id="clanGrid" class="clan-grid"></div>
@@ -669,6 +664,7 @@
         <button class="hud-btn" id="btnOpenVillage">🏯 Desa &amp; Hokage</button>
         <button class="hud-btn" id="btnOpenSocial">⚔️ Perang &amp; Kawin</button>
         <button class="hud-btn" id="btnOpenBijuu">🦊 9 Bijuu &amp; Jubi</button>
+        <button class="hud-btn" id="btnSwitchAccount" title="Ganti Akun / Logout">🆔 Akun</button>
       </div>
       <div class="minimap-box">
         <canvas id="minimapCanvas" width="118" height="118"></canvas>
@@ -680,7 +676,7 @@
       <div id="joystickKnob" class="joystick-knob"></div>
     </div>
 
-    <!-- TOMBOL ATTACK, JUTSU & SURVIVAL KANAN BAWAH -->
+    <!-- TOMBOL AKSI, JUTSU & SURVIVAL KANAN BAWAH -->
     <div class="action-cluster">
       <div class="action-row">
         <button class="skill-btn survive" id="btnEat" title="Makan Buah/Ramen (+Survival & HP)">🍖<br>Makan</button>
@@ -715,6 +711,9 @@
   <script>
   (() => {
     "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    const STORAGE_KEY = "konoha_ninja_saved_account_v1";
 
     // ==================== DATA 10 KLAN LENGKAP ====================
     const CLANS = [
@@ -891,7 +890,6 @@
     ];
 
     // ==================== DATA 9 BIJUU DI BERBAGAI BIOMA (50KM X 50KM) ====================
-    // Skala Dunia: -25000m s/d +25000m (50km x 50km)
     const BIJUU_TEMPLATES = [
       { id: "bijuu_1", tails: 1, name: "Shukaku (Ekor 1)", biome: "Gurun Sunagakure", x: -16000, z: 14000, color: 0xd97706, maxHp: 2000 },
       { id: "bijuu_2", tails: 2, name: "Matatabi (Ekor 2)", biome: "Lembah Api Biru", x: 15000, z: 15000, color: 0x3b82f6, maxHp: 2200 },
@@ -905,19 +903,23 @@
     ];
 
     // ==================== STATE GLOBAL ====================
-    const $ = (id) => document.getElementById(id);
     let auth = null;
     let db = null;
     let currentUser = null;
+    let playerId = "";
+    let selectedGender = "Pria";
+    let selectedClan = null;
+    let otherPlayers = {};
+    let villagesData = {};
+    let bijuuWorldState = {};
+    let worldInitialized = false;
 
     let playerState = {
-      uid: "",
-      customId: "",
       name: "",
       gender: "Pria",
       clanId: "",
       village: "Konoha",
-      role: "Genin", // Genin / Hokage / Kage
+      role: "Genin",
       spouseName: "",
       atWarWith: "",
       x: 0,
@@ -928,79 +930,92 @@
       chakra: 1000,
       maxChakra: 1000,
       hunger: 100,
-      tamedBijuu: [], // array of bijuu ids
+      tamedBijuu: [],
       hasJubi10: false,
       ridingJubi: false
     };
 
-    let selectedGender = "Pria";
-    let selectedClan = null;
-    let otherPlayers = {};
-    let villagesData = {};
-    let bijuuWorldState = {};
-    let activeModalTab = null;
-
-    // ==================== INISIALISASI FIREBASE (DARI INDE.HTML) ====================
-    function initFirebase() {
-      try {
-        if (typeof firebase === "undefined") {
-          throw new Error("Firebase SDK gagal dimuat. Periksa koneksi internet.");
-        }
-        const firebaseConfig = {
-          apiKey: "AIzaSyDhfLffB49GOg1Cwa4hZzoJxCwJSAysvQA",
-          authDomain: "konohagame-b9d7e.firebaseapp.com"",
-          databaseURL: "https://konohagame-b9d7e-default-rtdb.firebaseio.com",
-          projectId: "konohagame-b9d7e",
-          storageBucket: "konohagame-b9d7e.firebasestorage.app",
-          messagingSenderId: "536065178064",
-          appId: "1:536065178064:web:57225194894dad6da9e1d5",
-          measurementId: "G-LK4TDYQYGF"
-        };
-        if (!firebase.apps.length) {
-          firebase.initializeApp(firebaseConfig);
-        }
-        auth = firebase.auth();
-        db = firebase.database();
-        $("statusPage1").textContent = "✅ Database Multiplayer Siap! Silakan isi nama dan klik Mulai.";
-        $("statusPage1").className = "status good";
-      } catch (err) {
-        $("statusPage1").textContent = "⚠️ Mode Offline Lokal (Firebase error: " + err.message + ")";
-        $("statusPage1").className = "status bad";
-      }
+    // ==================== HELPER STATUS & ERROR (MENIRU INDEX_3.HTML) ====================
+    function setLoginStatus(msg, type = "") {
+      const el = $("statusPage1");
+      el.textContent = msg;
+      el.className = "status" + (type ? " " + type : "");
     }
 
-    // ==================== AUTO GENERATE & CEK UNIK ID ====================
-    function randomIdString() {
+    function showFirebaseError(setter, prefix, err) {
+      const code = err && err.code ? err.code : "unknown";
+      const message = err && err.message ? err.message : String(err);
+      let hint = "";
+      if (code === "auth/operation-not-allowed") {
+        hint = " Aktifkan Authentication > Sign-in method > Anonymous.";
+      } else if (code === "auth/unauthorized-domain") {
+        hint = " Tambahkan domain website/GitHub Pages ini di Authentication > Settings > Authorized domains.";
+      } else if (code === "PERMISSION_DENIED" || code === "database/permission-denied") {
+        hint = " Periksa Rules Realtime Database.";
+      }
+      setter(prefix + " (" + code + "): " + message + hint, "bad");
+    }
+
+    // ==================== ID GENERATOR & VALIDATOR (MENIRU INDEX_3.HTML) ====================
+    function generateRandomId() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const bytes = new Uint8Array(8);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) {
+          bytes[i] = Math.floor(Math.random() * 256);
+        }
+      }
       let code = "KN-";
-      for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      for (let i = 0; i < bytes.length; i++) {
+        code += chars[bytes[i] % chars.length];
       }
       return code;
     }
 
-    async function generateUniquePlayerId() {
-      $("autoPlayerId").textContent = "Mengecek ID...";
-      let candidate = randomIdString();
-      if (db) {
-        let isDuplicate = true;
-        let attempts = 0;
-        while (isDuplicate && attempts < 10) {
-          candidate = randomIdString();
-          try {
-            const snap = await db.ref("konoha_ids/" + candidate).once("value");
-            isDuplicate = snap.exists();
-          } catch (e) {
-            isDuplicate = false;
-          }
-          attempts++;
-        }
-      }
-      playerState.customId = candidate;
-      $("autoPlayerId").textContent = candidate;
+    function cleanId(raw) {
+      return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
     }
 
-    // ==================== HALAMAN 1 EVENTS ====================
+    function cleanName(raw) {
+      return raw.trim().replace(/\s+/g, " ");
+    }
+
+    function readSavedLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.id === "string" && typeof parsed.name === "string") {
+          return parsed;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeSavedLocal(id, name) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, name }));
+      } catch (_) {}
+    }
+
+    function clearSavedLocal() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    async function findUniqueRandomId() {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const candidate = generateRandomId();
+        const snap = await db.ref("players/" + candidate).once("value");
+        if (!snap.exists()) return candidate;
+      }
+      return generateRandomId() + Math.floor(Math.random() * 90 + 10);
+    }
+
+    // ==================== EVENT HALAMAN 1 ====================
     document.querySelectorAll(".gender-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".gender-btn").forEach((b) => b.classList.remove("active"));
@@ -1009,52 +1024,122 @@
       });
     });
 
-    $("regenIdBtn").addEventListener("click", generateUniquePlayerId);
+    $("regenIdBtn").addEventListener("click", async () => {
+      if (!db) {
+        $("idInput").value = generateRandomId();
+        return;
+      }
+      $("regenIdBtn").disabled = true;
+      try {
+        $("idInput").value = await findUniqueRandomId();
+        setLoginStatus("ID acak baru dibuat. Jangan lupa simpan/ingat ID ini!", "good");
+      } catch (_) {
+        $("idInput").value = generateRandomId();
+      } finally {
+        $("regenIdBtn").disabled = false;
+      }
+    });
 
-    $("toPage2Btn").addEventListener("click", async () => {
-      const rawName = $("playerNameInput").value.trim().replace(/\s+/g, " ");
-      if (rawName.length < 3 || rawName.length > 16) {
-        $("statusPage1").textContent = "❌ Nama Shinobi harus 3 sampai 16 karakter!";
-        $("statusPage1").className = "status bad";
+    $("copyIdBtn1").addEventListener("click", async () => {
+      const val = cleanId($("idInput").value);
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        setLoginStatus(`ID ${val} disalin ke clipboard!`, "good");
+      } catch (_) {
+        setLoginStatus(`ID kamu: ${val} — catat ID ini untuk login ulang.`, "good");
+      }
+    });
+
+    async function proceedToClanSelection(customId, customName) {
+      const id = cleanId(customId || $("idInput").value);
+      const name = cleanName(customName || $("playerNameInput").value);
+
+      if (!/^[A-Z0-9-]{5,16}$/.test(id)) {
+        setLoginStatus("ID tidak valid. Gunakan 5–16 karakter huruf/angka atau klik Acak ID.", "bad");
+        return;
+      }
+      if (name.length < 2 || name.length > 16) {
+        setLoginStatus("Nama Shinobi harus 2 sampai 16 karakter.", "bad");
+        return;
+      }
+      if (!auth || !db) {
+        setLoginStatus("Firebase belum siap. Periksa koneksi internet dan konfigurasi.", "bad");
         return;
       }
 
       $("toPage2Btn").disabled = true;
-      $("statusPage1").textContent = "Memverifikasi ID unik & akun shinobi...";
-      $("statusPage1").className = "status";
+      $("regenIdBtn").disabled = true;
+      $("idInput").disabled = true;
+      $("playerNameInput").disabled = true;
+      setLoginStatus("Menghubungkan & memeriksa ID Shinobi di Firebase...");
 
-      // Pastikan ID benar-benar belum dipakai di DB saat tombol ditekan
-      if (db) {
-        try {
-          const checkSnap = await db.ref("konoha_ids/" + playerState.customId).once("value");
-          if (checkSnap.exists()) {
-            await generateUniquePlayerId();
-          }
-          if (!auth.currentUser) {
-            const cred = await auth.signInAnonymously();
-            currentUser = cred.user;
-          } else {
-            currentUser = auth.currentUser;
-          }
-          playerState.uid = currentUser.uid;
-        } catch (e) {
-          playerState.uid = "local_" + Date.now();
+      try {
+        if (!auth.currentUser) {
+          await auth.signInAnonymously();
         }
-      } else {
-        playerState.uid = "local_" + Date.now();
+        currentUser = auth.currentUser;
+        playerId = id;
+
+        const ref = db.ref("players/" + playerId);
+        const snap = await ref.once("value");
+
+        if (snap.exists()) {
+          const saved = snap.val() || {};
+          playerState = {
+            name: name || saved.name || "Shinobi",
+            gender: saved.gender || selectedGender,
+            clanId: saved.clanId || "",
+            village: saved.village || "Konoha",
+            role: saved.role || "Genin",
+            spouseName: saved.spouseName || "",
+            atWarWith: saved.atWarWith || "",
+            x: Number.isFinite(Number(saved.x)) ? Number(saved.x) : 0,
+            z: Number.isFinite(Number(saved.z)) ? Number(saved.z) : 0,
+            rotY: Number(saved.rotY) || 0,
+            hp: Number(saved.hp) || 1000,
+            maxHp: Number(saved.maxHp) || 1000,
+            chakra: Number(saved.chakra) || 1000,
+            maxChakra: Number(saved.maxChakra) || 1000,
+            hunger: Number.isFinite(Number(saved.hunger)) ? Number(saved.hunger) : 100,
+            tamedBijuu: Array.isArray(saved.tamedBijuu) ? saved.tamedBijuu : [],
+            hasJubi10: Boolean(saved.hasJubi10),
+            ridingJubi: Boolean(saved.ridingJubi)
+          };
+          selectedGender = playerState.gender;
+          if (playerState.clanId) {
+            selectedClan = CLANS.find((c) => c.id === playerState.clanId) || null;
+          }
+        } else {
+          playerState.name = name;
+          playerState.gender = selectedGender;
+        }
+
+        writeSavedLocal(playerId, playerState.name);
+
+        $("summaryIdentity").textContent = `🥷 ${playerState.name} (${playerState.gender}) • ID: ${playerId}`;
+        $("page1").classList.add("hidden");
+        $("page2").classList.remove("hidden");
+        renderClanCards();
+        if (selectedClan) selectClan(selectedClan);
+      } catch (err) {
+        $("toPage2Btn").disabled = false;
+        $("regenIdBtn").disabled = false;
+        $("idInput").disabled = false;
+        $("playerNameInput").disabled = false;
+        showFirebaseError(setLoginStatus, "Gagal masuk", err);
       }
+    }
 
-      playerState.name = rawName;
-      playerState.gender = selectedGender;
-
-      $("summaryIdentity").textContent = `🥷 ${playerState.name} (${playerState.gender}) • ID: ${playerState.customId}`;
-      $("page1").classList.add("hidden");
-      $("page2").classList.remove("hidden");
-      $("toPage2Btn").disabled = false;
-      renderClanCards();
+    $("toPage2Btn").addEventListener("click", () => proceedToClanSelection());
+    $("playerNameInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !$("toPage2Btn").disabled) proceedToClanSelection();
+    });
+    $("idInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !$("toPage2Btn").disabled) proceedToClanSelection();
     });
 
-    // ==================== HALAMAN 2: RENDER KLAN ====================
+    // ==================== HALAMAN 2: RENDER & PILIH KLAN ====================
     function renderClanCards() {
       const grid = $("clanGrid");
       grid.innerHTML = "";
@@ -1106,43 +1191,50 @@
     $("backToPage1Btn").addEventListener("click", () => {
       $("page2").classList.add("hidden");
       $("page1").classList.remove("hidden");
+      $("toPage2Btn").disabled = false;
+      $("regenIdBtn").disabled = false;
+      $("idInput").disabled = false;
+      $("playerNameInput").disabled = false;
     });
 
     $("enterWorldBtn").addEventListener("click", async () => {
       if (!selectedClan) return;
       $("enterWorldBtn").disabled = true;
-      $("statusPage2").textContent = "Membangun dunia 3D Konoha 50km × 50km & menyinkronkan database...";
+      $("statusPage2").textContent = "Menyimpan data Shinobi ke Firebase & membangun dunia 3D...";
 
-      playerState.clanId = selectedClan.id;
-      playerState.maxHp = selectedClan.hp;
-      playerState.hp = selectedClan.hp;
-      playerState.maxChakra = selectedClan.chakra;
-      playerState.chakra = selectedClan.chakra;
-      playerState.x = (Math.random() - 0.5) * 80;
-      playerState.z = (Math.random() - 0.5) * 80;
+      if (playerState.clanId !== selectedClan.id) {
+        playerState.clanId = selectedClan.id;
+        playerState.maxHp = selectedClan.hp;
+        playerState.hp = selectedClan.hp;
+        playerState.maxChakra = selectedClan.chakra;
+        playerState.chakra = selectedClan.chakra;
+        playerState.x = (Math.random() - 0.5) * 60;
+        playerState.z = (Math.random() - 0.5) * 60;
+      }
 
-      // Daftarkan ID unik dan data player ke Firebase
-      if (db && playerState.uid && !playerState.uid.startsWith("local_")) {
-        try {
-          await db.ref("konoha_ids/" + playerState.customId).set(playerState.uid);
-          await syncPlayerToDB();
-          // Hapus otomatis saat tab ditutup
-          db.ref("konoha_world/players/" + playerState.uid).onDisconnect().remove();
-        } catch (e) {
-          console.warn("DB sync warning:", e);
-        }
+      try {
+        await saveProfileToDB();
+      } catch (err) {
+        showFirebaseError((m, t) => {
+          $("statusPage2").textContent = m;
+          $("statusPage2").className = "status " + t;
+        }, "Gagal menyimpan ke database", err);
       }
 
       $("page2").classList.add("hidden");
       $("gameScreen").classList.remove("hidden");
-      init3DWorld();
+      if (!worldInitialized) {
+        init3DWorld();
+        worldInitialized = true;
+      } else {
+        updatePlayerAppearanceAndTag();
+      }
     });
 
     // ==================== FUNGSI DATABASE MULTIPLAYER ====================
-    function syncPlayerToDB() {
-      if (!db || !playerState.uid || playerState.uid.startsWith("local_")) return;
-      return db.ref("konoha_world/players/" + playerState.uid).set({
-        customId: playerState.customId,
+    async function saveProfileToDB() {
+      if (!db || !currentUser || !playerId) return;
+      const payload = {
         name: playerState.name,
         gender: playerState.gender,
         clanId: playerState.clanId,
@@ -1155,16 +1247,23 @@
         rotY: Math.round(playerState.rotY * 100) / 100,
         hp: Math.round(playerState.hp),
         maxHp: playerState.maxHp,
-        hasJubi10: playerState.hasJubi10,
-        ridingJubi: playerState.ridingJubi,
+        chakra: Math.round(playerState.chakra),
+        maxChakra: playerState.maxChakra,
+        hunger: Math.round(playerState.hunger),
+        tamedBijuu: Array.isArray(playerState.tamedBijuu) ? playerState.tamedBijuu : [],
+        hasJubi10: Boolean(playerState.hasJubi10),
+        ridingJubi: Boolean(playerState.ridingJubi),
+        online: true,
         updatedAt: Date.now()
-      });
+      };
+      await db.ref("players/" + playerId).set(payload);
+      writeSavedLocal(playerId, playerState.name);
     }
 
     function pushGlobalEvent(text) {
       addLocalFeed(text);
       if (db) {
-        db.ref("konoha_world/events").push({
+        db.ref("konoha_events").push({
           text,
           ts: Date.now()
         });
@@ -1189,7 +1288,6 @@
     let scene, camera, renderer;
     let playerMesh, jubiMountMesh;
     let remotePlayerMeshes = {};
-    let bijuuMeshes = {};
     let treeGroup, villageBuildingGroup;
     let projectiles = [];
     let particles = [];
@@ -1197,8 +1295,7 @@
     let keysPressed = {};
     let lastDbSync = 0;
 
-    // Skala: 1 unit Three.js = 1 meter. Dunia = 50.000m x 50.000m (-25000 sampai +25000)
-    const WORLD_HALF = 25000;
+    const WORLD_HALF = 25000; // 50km x 50km (-25.000m s/d +25.000m)
 
     function createNameTagSprite(name, clanName, hp, maxHp, village, role, isJubi) {
       const canvas = document.createElement("canvas");
@@ -1208,25 +1305,26 @@
 
       ctx.fillStyle = "rgba(10, 15, 24, 0.78)";
       ctx.beginPath();
-      ctx.roundRect(10, 8, 340, 94, 16);
+      if (ctx.roundRect) {
+        ctx.roundRect(10, 8, 340, 94, 16);
+      } else {
+        ctx.rect(10, 8, 340, 94);
+      }
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = isJubi ? "#facc15" : "#ff7b29";
       ctx.stroke();
 
-      // Nama & Role
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 22px sans-serif";
       ctx.textAlign = "center";
       const rolePrefix = role === "Hokage" ? "👑 [HOKAGE] " : "";
       ctx.fillText(rolePrefix + name, 180, 36);
 
-      // Klan & Desa
       ctx.fillStyle = "#ffb067";
       ctx.font = "bold 16px sans-serif";
       ctx.fillText(`Klan ${clanName} • Desa ${village}`, 180, 60);
 
-      // HP Bar
       const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(40, 72, 280, 16);
@@ -1247,21 +1345,18 @@
     function buildCharacterMesh(clanColorHex, isFemale) {
       const group = new THREE.Group();
 
-      // Badan (Jubah Shinobi)
       const bodyGeo = new THREE.CylinderGeometry(0.45, 0.55, 1.4, 12);
       const bodyMat = new THREE.MeshLambertMaterial({ color: clanColorHex });
       const body = new THREE.Mesh(bodyGeo, bodyMat);
       body.position.y = 0.9;
       group.add(body);
 
-      // Kepala
       const headGeo = new THREE.SphereGeometry(0.38, 14, 14);
       const headMat = new THREE.MeshLambertMaterial({ color: 0xfcd5b5 });
       const head = new THREE.Mesh(headGeo, headMat);
       head.position.y = 1.9;
       group.add(head);
 
-      // Ikat Kepala Konoha (Hitai-ate)
       const bandGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.14, 14);
       const bandMat = new THREE.MeshLambertMaterial({ color: isFemale ? 0xbe123c : 0x1e293b });
       const band = new THREE.Mesh(bandGeo, bandMat);
@@ -1273,21 +1368,18 @@
 
     function buildJubi10Mesh() {
       const group = new THREE.Group();
-      // Tubuh Raksasa Jubi Ekor 10
       const coreGeo = new THREE.DodecahedronGeometry(3.2, 1);
       const coreMat = new THREE.MeshStandardMaterial({ color: 0x581c87, emissive: 0x3b0764, roughness: 0.4 });
       const core = new THREE.Mesh(coreGeo, coreMat);
       core.position.y = 4.2;
       group.add(core);
 
-      // Mata Rinne-Sharingan Raksasa
       const eyeGeo = new THREE.SphereGeometry(1.1, 16, 16);
       const eyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
       const eye = new THREE.Mesh(eyeGeo, eyeMat);
       eye.position.set(0, 4.8, 2.5);
       group.add(eye);
 
-      // 10 Ekor Chakra
       for (let i = 0; i < 10; i++) {
         const angle = (i / 10) * Math.PI * 2;
         const tailGeo = new THREE.ConeGeometry(0.45, 5.5, 8);
@@ -1301,6 +1393,35 @@
       return group;
     }
 
+    function updatePlayerAppearanceAndTag() {
+      if (!scene) return;
+      if (playerMesh) scene.remove(playerMesh);
+      playerMesh = buildCharacterMesh(selectedClan.hex, playerState.gender === "Wanita");
+      playerMesh.position.set(playerState.x, playerState.ridingJubi ? 6.8 : 0, playerState.z);
+
+      const myTag = createNameTagSprite(
+        playerState.name,
+        selectedClan.name,
+        playerState.hp,
+        playerState.maxHp,
+        playerState.village,
+        playerState.role,
+        playerState.ridingJubi
+      );
+      myTag.position.y = playerState.ridingJubi ? 9.5 : 3.1;
+      playerMesh.add(myTag);
+      playerMesh.userData.tagSprite = myTag;
+      scene.add(playerMesh);
+
+      if (jubiMountMesh) {
+        jubiMountMesh.visible = playerState.ridingJubi;
+      }
+
+      $("btnJutsu1").innerHTML = `🔥<br>${selectedClan.jutsus[0].name.split(":")[0].slice(0, 10)}`;
+      $("btnJutsu2").innerHTML = `⚡<br>${selectedClan.jutsus[1].name.split(":")[0].slice(0, 10)}`;
+      $("btnJutsu3").innerHTML = `💥<br>${selectedClan.jutsus[2].name.split(":")[0].slice(0, 10)}`;
+    }
+
     function init3DWorld() {
       const canvas = $("gameCanvas");
       scene = new THREE.Scene();
@@ -1312,21 +1433,20 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-      // Pencahayaan Matahari Konoha
       const hemiLight = new THREE.HemisphereLight(0xffffff, 0x365314, 0.95);
       scene.add(hemiLight);
       const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
       dirLight.position.set(120, 240, 100);
       scene.add(dirLight);
 
-      // Tanah Dunia 50km x 50km (50.000m x 50.000m)
+      // Tanah Dunia 50km x 50km
       const groundGeo = new THREE.PlaneGeometry(50000, 50000, 64, 64);
       const groundMat = new THREE.MeshLambertMaterial({ color: 0x3f7d32 });
       const ground = new THREE.Mesh(groundGeo, groundMat);
       ground.rotation.x = -Math.PI / 2;
       scene.add(ground);
 
-      // Zona Bioma Gurun (Barat Daya) & Lautan (Timur)
+      // Gurun Sunagakure
       const desertGeo = new THREE.PlaneGeometry(20000, 20000);
       const desertMat = new THREE.MeshLambertMaterial({ color: 0xd9a05b });
       const desert = new THREE.Mesh(desertGeo, desertMat);
@@ -1334,6 +1454,7 @@
       desert.position.set(-15000, 0.08, 15000);
       scene.add(desert);
 
+      // Lautan Timur
       const oceanGeo = new THREE.PlaneGeometry(18000, 50000);
       const oceanMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
       const ocean = new THREE.Mesh(oceanGeo, oceanMat);
@@ -1341,49 +1462,24 @@
       ocean.position.set(18000, 0.12, 0);
       scene.add(ocean);
 
-      // Gerbang & Monumen Desa Konoha di (0,0)
       villageBuildingGroup = new THREE.Group();
       createVillageLandmark(0, 0, "Desa Konohagakure", 0xff7b29);
       scene.add(villageBuildingGroup);
 
-      // Perpohonan Hutan Konoha & Buah Survival di sekitar pemain
       treeGroup = new THREE.Group();
-      spawnForestAround(0, 0);
+      spawnForestAround(playerState.x, playerState.z);
       scene.add(treeGroup);
 
-      // Karakter Pemain Utama
-      playerMesh = buildCharacterMesh(selectedClan.hex, playerState.gender === "Wanita");
-      playerMesh.position.set(playerState.x, 0, playerState.z);
-      const myTag = createNameTagSprite(
-        playerState.name,
-        selectedClan.name,
-        playerState.hp,
-        playerState.maxHp,
-        playerState.village,
-        playerState.role,
-        false
-      );
-      myTag.position.y = 3.1;
-      playerMesh.add(myTag);
-      playerMesh.userData.tagSprite = myTag;
-      scene.add(playerMesh);
-
-      // Jubi Ekor 10 Mount (tersembunyi sampai digabungkan)
       jubiMountMesh = buildJubi10Mesh();
-      jubiMountMesh.visible = false;
+      jubiMountMesh.visible = playerState.ridingJubi;
       scene.add(jubiMountMesh);
 
-      // Spawn 9 Bijuu di Dunia 50km x 50km
+      updatePlayerAppearanceAndTag();
       spawnAll9Bijuu();
-
-      // Tombol Jutsu sesuai Klan
-      $("btnJutsu1").innerHTML = `🔥<br>${selectedClan.jutsus[0].name.split(":")[0].slice(0, 10)}`;
-      $("btnJutsu2").innerHTML = `⚡<br>${selectedClan.jutsus[1].name.split(":")[0].slice(0, 10)}`;
-      $("btnJutsu3").innerHTML = `💥<br>${selectedClan.jutsus[2].name.split(":")[0].slice(0, 10)}`;
 
       setupMultiplayerListeners();
       setupControls();
-      pushGlobalEvent(`🍃 ${playerState.name} (Klan ${selectedClan.name}) memasuki dunia Konoha!`);
+      pushGlobalEvent(`🍃 ${playerState.name} (${playerId}) dari Klan ${selectedClan.name} masuk ke Konoha!`);
 
       window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -1403,7 +1499,6 @@
       const roof = new THREE.Mesh(new THREE.BoxGeometry(15, 2, 4), new THREE.MeshLambertMaterial({ color: colorHex }));
       roof.position.set(vx, 9.5, vz - 12);
 
-      // Kantor Hokage / Kage
       const tower = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 12, 16), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
       tower.position.set(vx, 6, vz - 28);
 
@@ -1423,8 +1518,6 @@
         const dist = 14 + Math.random() * 260;
         const tx = cx + Math.cos(angle) * dist;
         const tz = cz + Math.sin(angle) * dist;
-
-        // Jangan taruh pohon di laut dalam
         if (tx > 10000) continue;
 
         const tree = new THREE.Group();
@@ -1432,8 +1525,6 @@
         trunk.position.y = 2.5;
         const crown = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7.5, 8), leafMat);
         crown.position.y = 7.5;
-
-        // Buah Survival di pohon
         const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), fruitMat);
         fruit.position.set(1.2, 4.2, 0.8);
 
@@ -1484,22 +1575,22 @@
     function setupMultiplayerListeners() {
       if (!db) return;
 
-      // Sinkronisasi Player Lain
-      db.ref("konoha_world/players").on("value", (snap) => {
+      db.ref("players").on("value", (snap) => {
         const activeIds = new Set();
         otherPlayers = {};
 
         snap.forEach((child) => {
-          const uid = child.key;
-          if (uid === playerState.uid) return;
+          const pid = child.key;
+          if (pid === playerId) return;
           const p = child.val();
-          if (!p || Date.now() - (p.updatedAt || 0) > 120000) return;
+          if (!p || !p.clanId) return;
+          if (p.updatedAt && Date.now() - p.updatedAt > 180000) return;
 
-          activeIds.add(uid);
-          otherPlayers[uid] = p;
+          activeIds.add(pid);
+          otherPlayers[pid] = p;
 
           const pClan = CLANS.find((c) => c.id === p.clanId) || CLANS[0];
-          if (!remotePlayerMeshes[uid]) {
+          if (!remotePlayerMeshes[pid]) {
             const mesh = buildCharacterMesh(pClan.hex, p.gender === "Wanita");
             const tag = createNameTagSprite(
               p.name || "Shinobi",
@@ -1508,36 +1599,33 @@
               p.maxHp || 1000,
               p.village || "Konoha",
               p.role || "Genin",
-              false
+              Boolean(p.ridingJubi)
             );
             tag.position.y = 3.1;
             mesh.add(tag);
             mesh.userData.tagSprite = tag;
             scene.add(mesh);
-            remotePlayerMeshes[uid] = mesh;
+            remotePlayerMeshes[pid] = mesh;
           }
 
-          const mesh = remotePlayerMeshes[uid];
+          const mesh = remotePlayerMeshes[pid];
           mesh.position.set(p.x || 0, p.ridingJubi ? 6.5 : 0, p.z || 0);
           mesh.rotation.y = p.rotY || 0;
         });
 
-        // Hapus player yang logout
-        Object.keys(remotePlayerMeshes).forEach((uid) => {
-          if (!activeIds.has(uid)) {
-            scene.remove(remotePlayerMeshes[uid]);
-            delete remotePlayerMeshes[uid];
+        Object.keys(remotePlayerMeshes).forEach((pid) => {
+          if (!activeIds.has(pid)) {
+            scene.remove(remotePlayerMeshes[pid]);
+            delete remotePlayerMeshes[pid];
           }
         });
       });
 
-      // Sinkronisasi Desa Buatan Player
-      db.ref("konoha_world/villages").on("value", (snap) => {
+      db.ref("konoha_villages").on("value", (snap) => {
         villagesData = snap.val() || {};
       });
 
-      // Sinkronisasi Global Events (Perang, Hokage, Kawin, Jubi)
-      db.ref("konoha_world/events").limitToLast(1).on("child_added", (snap) => {
+      db.ref("konoha_events").limitToLast(1).on("child_added", (snap) => {
         const ev = snap.val();
         if (ev && ev.text && Date.now() - ev.ts < 15000) {
           addLocalFeed(ev.text);
@@ -1585,7 +1673,6 @@
       zone.addEventListener("pointerup", resetJoy);
       zone.addEventListener("pointercancel", resetJoy);
 
-      // Keyboard WASD / Arrow + Space/1/2/3
       window.addEventListener("keydown", (e) => {
         keysPressed[e.key.toLowerCase()] = true;
         if (e.key === " ") performBasicAttack();
@@ -1597,13 +1684,11 @@
         keysPressed[e.key.toLowerCase()] = false;
       });
 
-      // Tombol Aksi Layar
       $("btnAttack").addEventListener("click", performBasicAttack);
       $("btnJutsu1").addEventListener("click", () => castClanJutsu(0));
       $("btnJutsu2").addEventListener("click", () => castClanJutsu(1));
       $("btnJutsu3").addEventListener("click", () => castClanJutsu(2));
 
-      // Bertahan Hidup: Makan Buah/Ramen & Fokus Chakra
       $("btnEat").addEventListener("click", () => {
         playerState.hunger = Math.min(100, playerState.hunger + 35);
         playerState.hp = Math.min(playerState.maxHp, playerState.hp + 150);
@@ -1616,13 +1701,25 @@
         addLocalFeed("🧘 Mengumpulkan energi alam! Chakra +220.");
       });
 
-      // Menu Modal
       $("btnOpenVillage").addEventListener("click", () => openModal("village"));
       $("btnOpenSocial").addEventListener("click", () => openModal("social"));
       $("btnOpenBijuu").addEventListener("click", () => openModal("bijuu"));
+
+      $("btnSwitchAccount").addEventListener("click", () => {
+        clearSavedLocal();
+        $("gameScreen").classList.add("hidden");
+        $("page1").classList.remove("hidden");
+        $("toPage2Btn").disabled = false;
+        $("regenIdBtn").disabled = false;
+        $("idInput").disabled = false;
+        $("playerNameInput").disabled = false;
+        $("idInput").value = generateRandomId();
+        $("playerNameInput").value = "";
+        setLoginStatus("Siap masuk dengan akun lain atau buat ID acak baru.", "good");
+      });
+
       $("closeModalBtn").addEventListener("click", () => {
         $("gameModal").classList.add("hidden");
-        activeModalTab = null;
       });
     }
 
@@ -1698,13 +1795,11 @@
     }
 
     function damageNearbyTargets(x, z, range, dmg, skillName) {
-      // Cek 9 Bijuu di sekitar
       Object.values(bijuuWorldState).forEach((b) => {
         if (b.hp <= 0) return;
         const d = Math.hypot(b.x - x, b.z - z);
         if (d <= range + 4) {
           b.hp = Math.max(0, b.hp - dmg);
-          // Perbarui tag HP Bijuu
           b.mesh.remove(b.tagSprite);
           const t = createNameTagSprite(b.name, b.biome, b.hp, b.maxHp, "Bijuu", "", true);
           t.position.y = 7.2;
@@ -1713,8 +1808,8 @@
 
           if (b.hp === 0 && !playerState.tamedBijuu.includes(b.id)) {
             playerState.tamedBijuu.push(b.id);
+            saveProfileToDB();
             pushGlobalEvent(`🦊 ${playerState.name} berhasil menjinakkan ${b.name}! (${playerState.tamedBijuu.length}/9 Bijuu)`);
-            // Respawn bijuu setelah 15 detik agar player lain juga bisa melawan
             setTimeout(() => {
               b.hp = b.maxHp;
             }, 15000);
@@ -1722,14 +1817,13 @@
         }
       });
 
-      // Cek Player lain jika sedang dalam status PERANG
       if (playerState.atWarWith && db) {
-        Object.entries(otherPlayers).forEach(([uid, p]) => {
+        Object.entries(otherPlayers).forEach(([pid, p]) => {
           if (p.village === playerState.atWarWith) {
             const d = Math.hypot((p.x || 0) - x, (p.z || 0) - z);
             if (d <= range) {
               const newHp = Math.max(100, (p.hp || 1000) - dmg);
-              db.ref("konoha_world/players/" + uid + "/hp").set(newHp);
+              db.ref("players/" + pid + "/hp").set(newHp);
               addLocalFeed(`⚔️ Menyerang ${p.name} (${p.village}) dengan ${skillName} (-${dmg} HP)!`);
             }
           }
@@ -1739,7 +1833,6 @@
 
     // ==================== MODAL FITUR: DESA, HOKAGE, PERANG, KAWIN, JUBI ====================
     function openModal(tab) {
-      activeModalTab = tab;
       $("gameModal").classList.remove("hidden");
       const body = $("modalBody");
       body.innerHTML = "";
@@ -1748,7 +1841,7 @@
         $("modalTitle").textContent = "🏯 Desa, Wilayah Klan & Tahta Hokage";
         body.innerHTML = `
           <div class="list-card" style="flex-direction:column;align-items:stretch;">
-            <div><strong>Desa Saat Ini:</strong> ${playerState.village} | <strong>Jabatan:</strong> <span class="tag">${playerState.role}</span></div>
+            <div><strong>ID Akun:</strong> <span class="tag">${playerId}</span> | <strong>Desa:</strong> ${playerState.village} | <strong>Jabatan:</strong> <span class="tag">${playerState.role}</span></div>
             <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Wilayah Klan Asli: ${selectedClan.territory}</div>
           </div>
 
@@ -1760,17 +1853,17 @@
           <div style="margin:8px 0;font-weight:700;font-size:14px;">🏗️ Bangun Desa Baru di Koordinat Ini</div>
           <div style="display:flex;gap:8px;margin-bottom:14px;">
             <input id="newVillageName" maxlength="18" placeholder="Nama Desa Baru (cth: Otogakure)">
-            <button id="createVillageBtn" class="btn-small" style="background:var(--accent);color:#fff;font-weight:800;white-space:nowrap;">Bangun Desa</button>
+            <button id="createVillageBtn" class="btn-small" style="background:var(--accent);color:#fff;font-weight:800;">Bangun Desa</button>
           </div>
 
           <div style="font-weight:700;font-size:14px;margin-bottom:6px;">🌍 Daftar Desa Shinobi (Klik Teleport)</div>
           <div id="villageListContainer"></div>
         `;
 
-        $("claimHokageBtn").addEventListener("click", () => {
+        $("claimHokageBtn").addEventListener("click", async () => {
           playerState.role = "Hokage";
           updatePlayerNameTag();
-          syncPlayerToDB();
+          await saveProfileToDB();
           pushGlobalEvent(`👑 ${playerState.name} resmi dilantik menjadi HOKAGE / KAGE di Desa ${playerState.village}!`);
           openModal("village");
         });
@@ -1783,7 +1876,7 @@
           createVillageLandmark(playerState.x, playerState.z, vName, selectedClan.hex);
           updatePlayerNameTag();
           if (db) {
-            await db.ref("konoha_world/villages/" + vName.replace(/[.#$\[\]]/g, "_")).set({
+            await db.ref("konoha_villages/" + vName.replace(/[.#$\[\]]/g, "_")).set({
               name: vName,
               leader: playerState.name,
               clan: selectedClan.name,
@@ -1791,7 +1884,7 @@
               z: Math.round(playerState.z)
             });
           }
-          await syncPlayerToDB();
+          await saveProfileToDB();
           pushGlobalEvent(`🏯 Desa baru "${vName}" telah didirikan oleh Kage ${playerState.name}!`);
           openModal("village");
         });
@@ -1811,13 +1904,13 @@
             </div>
             <button class="btn-small">Teleport</button>
           `;
-          row.querySelector("button").addEventListener("click", () => {
+          row.querySelector("button").addEventListener("click", async () => {
             playerState.x = v.x;
             playerState.z = v.z + 6;
             playerState.village = v.name;
             spawnForestAround(playerState.x, playerState.z);
             updatePlayerNameTag();
-            syncPlayerToDB();
+            await saveProfileToDB();
             $("gameModal").classList.add("hidden");
             addLocalFeed(`🌀 Berpindah ke Desa ${v.name}!`);
           });
@@ -1841,13 +1934,13 @@
         if (playersArr.length === 0) {
           list.innerHTML = `<p style="color:#94a3b8;font-size:13px;">Belum ada pemain lain yang online bersamaan saat ini. Bagikan link GitHub game ini ke temanmu untuk mabar, perang desa, atau kawin!</p>`;
         } else {
-          playersArr.forEach(([uid, p]) => {
+          playersArr.forEach(([pid, p]) => {
             const card = document.createElement("div");
             card.className = "list-card";
             card.innerHTML = `
               <div>
                 <strong>${p.name}</strong> <span class="tag">${p.clanId}</span><br>
-                <small style="color:#94a3b8">Desa: ${p.village} • ${p.gender}</small>
+                <small style="color:#94a3b8">ID: ${pid} • Desa: ${p.village} • ${p.gender}</small>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
                 <button class="btn-small btn-tp">Samperin</button>
@@ -1862,18 +1955,18 @@
               $("gameModal").classList.add("hidden");
               addLocalFeed(`⚡ Teleport ke lokasi ${p.name}!`);
             });
-            card.querySelector(".btn-war").addEventListener("click", () => {
+            card.querySelector(".btn-war").addEventListener("click", async () => {
               playerState.atWarWith = p.village;
-              syncPlayerToDB();
+              await saveProfileToDB();
               pushGlobalEvent(`⚔️ PERANG DIMULAI! ${playerState.name} (${playerState.village}) mendeklarasikan perang melawan ${p.name} (${p.village})!`);
               openModal("social");
             });
-            card.querySelector(".btn-marry").addEventListener("click", () => {
+            card.querySelector(".btn-marry").addEventListener("click", async () => {
               playerState.spouseName = p.name;
               playerState.maxHp += 300;
               playerState.hp = playerState.maxHp;
               updatePlayerNameTag();
-              syncPlayerToDB();
+              await saveProfileToDB();
               pushGlobalEvent(`💍 SELAMAT! ${playerState.name} dan ${p.name} resmi KAWIN di dunia Shinobi! (+300 Max HP)`);
               openModal("social");
             });
@@ -1895,7 +1988,7 @@
               <button id="fuseJubiBtn" class="primary-btn" style="padding:10px;font-size:13px;" ${canFuse ? "" : "disabled"}>
                 👁️ GABUNGKAN JADI JUBI EKOR 10 (${tamedCount}/9)
               </button>
-              <button id="tameAllQuickBtn" class="btn-small" title="Bantu uji coba gabung Jubi">⚡ Segel Semua 9 Bijuu (Uji Cepat)</button>
+              <button id="tameAllQuickBtn" class="btn-small">⚡ Segel Semua 9 Bijuu (Uji Cepat)</button>
             </div>
             ${playerState.hasJubi10 ? `
               <button id="toggleRideJubiBtn" class="primary-btn" style="margin-top:8px;background:linear-gradient(135deg,#7e22ce,#4c1d95);padding:10px;font-size:13px;">
@@ -1906,13 +1999,14 @@
           <div id="bijuuListContainer"></div>
         `;
 
-        $("tameAllQuickBtn").addEventListener("click", () => {
+        $("tameAllQuickBtn").addEventListener("click", async () => {
           playerState.tamedBijuu = BIJUU_TEMPLATES.map((b) => b.id);
+          await saveProfileToDB();
           pushGlobalEvent(`🌀 ${playerState.name} menyegel ke-9 chakra Bijuu!`);
           openModal("bijuu");
         });
 
-        $("fuseJubiBtn").addEventListener("click", () => {
+        $("fuseJubiBtn").addEventListener("click", async () => {
           if (playerState.tamedBijuu.length < 9) return;
           playerState.hasJubi10 = true;
           playerState.ridingJubi = true;
@@ -1922,17 +2016,17 @@
           playerState.chakra = playerState.maxChakra;
           jubiMountMesh.visible = true;
           updatePlayerNameTag();
-          syncPlayerToDB();
+          await saveProfileToDB();
           pushGlobalEvent(`👁️⚠️ AWAS! ${playerState.name} menggabungkan 9 Bijuu dan membangkitkan JUBI EKOR 10!`);
           openModal("bijuu");
         });
 
         if ($("toggleRideJubiBtn")) {
-          $("toggleRideJubiBtn").addEventListener("click", () => {
+          $("toggleRideJubiBtn").addEventListener("click", async () => {
             playerState.ridingJubi = !playerState.ridingJubi;
             jubiMountMesh.visible = playerState.ridingJubi;
             updatePlayerNameTag();
-            syncPlayerToDB();
+            await saveProfileToDB();
             openModal("bijuu");
           });
         }
@@ -1961,7 +2055,7 @@
       }
     }
 
-    // ==================== DETEKSI BIOMA (50KM X 50KM) ====================
+    // ==================== DETEKSI BIOMA & MINIMAP ====================
     function getBiomeName(x, z) {
       if (x > 10000) return "🌊 Lautan Shinobi Timur";
       if (x < -8000 && z > 8000) return "🏜️ Gurun Sunagakure";
@@ -1971,7 +2065,6 @@
       return "🌳 Rimba Negara Api";
     }
 
-    // ==================== MINIMAP 50KM X 50KM ====================
     function renderMinimap() {
       const mc = $("minimapCanvas");
       const ctx = mc.getContext("2d");
@@ -1981,30 +2074,25 @@
       ctx.fillStyle = "#14532d";
       ctx.fillRect(0, 0, w, h);
 
-      // Gurun (kiri bawah)
       ctx.fillStyle = "#b45309";
       ctx.fillRect(0, h * 0.65, w * 0.35, h * 0.35);
 
-      // Lautan (kanan)
       ctx.fillStyle = "#0369a1";
       ctx.fillRect(w * 0.72, 0, w * 0.28, h);
 
       const toMapX = (wx) => ((wx + WORLD_HALF) / (WORLD_HALF * 2)) * w;
       const toMapY = (wz) => ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * h;
 
-      // Titik 9 Bijuu (kuning)
       ctx.fillStyle = "#facc15";
       BIJUU_TEMPLATES.forEach((b) => {
         ctx.fillRect(toMapX(b.x) - 1.5, toMapY(b.z) - 1.5, 3, 3);
       });
 
-      // Titik Player Lain (biru muda)
       ctx.fillStyle = "#38bdf8";
       Object.values(otherPlayers).forEach((p) => {
         ctx.fillRect(toMapX(p.x || 0) - 2, toMapY(p.z || 0) - 2, 4, 4);
       });
 
-      // Titik Player Sendiri (putih/oranye)
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(toMapX(playerState.x), toMapY(playerState.z), 3.2, 0, Math.PI * 2);
@@ -2017,7 +2105,6 @@
     function gameLoop(now) {
       requestAnimationFrame(gameLoop);
 
-      // Input Gerak (Joystick + Keyboard)
       let moveX = joystickVec.x;
       let moveZ = joystickVec.y;
       if (keysPressed["w"] || keysPressed["arrowup"]) moveZ -= 1;
@@ -2035,7 +2122,6 @@
         playerState.rotY = Math.atan2(moveX, moveZ);
       }
 
-      // Update posisi karakter & Jubi 10
       if (playerState.ridingJubi) {
         jubiMountMesh.position.set(playerState.x, 0, playerState.z);
         jubiMountMesh.rotation.y = playerState.rotY;
@@ -2045,20 +2131,17 @@
       }
       playerMesh.rotation.y = playerState.rotY;
 
-      // Streaming perpohonan dinamis di seluruh dunia 50km x 50km
       if (Math.hypot(playerState.x - lastTreeAnchor.x, playerState.z - lastTreeAnchor.z) > 140) {
         lastTreeAnchor = { x: playerState.x, z: playerState.z };
         spawnForestAround(playerState.x, playerState.z);
       }
 
-      // Regenerasi Chakra perlahan & penurunan Survival
       playerState.chakra = Math.min(playerState.maxChakra, playerState.chakra + 0.12);
       playerState.hunger = Math.max(0, playerState.hunger - 0.0025);
       if (playerState.hunger <= 0) {
         playerState.hp = Math.max(10, playerState.hp - 0.05);
       }
 
-      // Update Proyektil Jutsu
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const pr = projectiles[i];
         pr.mesh.position.x += pr.vx;
@@ -2071,7 +2154,6 @@
         }
       }
 
-      // Update Efek AOE
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.mesh.scale.multiplyScalar(1.04);
@@ -2082,7 +2164,6 @@
         }
       }
 
-      // Kamera Third-Person mengikuti player
       const camDist = playerState.ridingJubi ? 24 : 13;
       const camHeight = playerState.ridingJubi ? 14 : 7.5;
       camera.position.lerp(
@@ -2091,8 +2172,7 @@
       );
       camera.lookAt(playerState.x, playerState.ridingJubi ? 5 : 1.8, playerState.z);
 
-      // Update HUD
-      $("hudPlayerTitle").textContent = `${playerState.name} (${playerState.customId})`;
+      $("hudPlayerTitle").textContent = `${playerState.name} (${playerId})`;
       $("hudRoleBadge").textContent = playerState.role.toUpperCase();
       $("hudClanVillage").textContent = `Klan ${selectedClan.name} • Desa ${playerState.village}`;
       $("hudHpText").textContent = `${Math.round(playerState.hp)}/${playerState.maxHp}`;
@@ -2104,19 +2184,53 @@
       $("hudCoords").textContent = `X: ${(playerState.x / 1000).toFixed(2)}km | Z: ${(playerState.z / 1000).toFixed(2)}km`;
       $("hudBiome").textContent = getBiomeName(playerState.x, playerState.z);
 
-      // Sinkronisasi posisi ke Firebase setiap 750ms
-      if (now - lastDbSync > 750) {
+      if (now - lastDbSync > 850) {
         lastDbSync = now;
-        syncPlayerToDB();
+        saveProfileToDB();
         renderMinimap();
       }
 
       renderer.render(scene, camera);
     }
 
-    // Boot
-    initFirebase();
-    generateUniquePlayerId();
+    // ==================== BOOT INISIALISASI FIREBASE (MENIRU INDEX_3.HTML) ====================
+    (async () => {
+      try {
+        setLoginStatus("Memeriksa Firebase SDK...");
+        if (typeof firebase === "undefined") {
+          throw new Error("Firebase SDK tidak termuat. Periksa koneksi internet.");
+        }
+
+        // GANTI DENGAN KONFIGURASI PROYEK FIREBASE KAMU
+        const firebaseConfig = {
+          apiKey: "AIzaSyDhfLffB49GOg1Cwa4hZzoJxCwJSAysvQA",
+          authDomain: "konohagame-b9d7e.firebaseapp.com",
+          databaseURL: "https://konohagame-b9d7e-default-rtdb.firebaseio.com",
+          projectId: "konohagame-b9d7e",
+          storageBucket: "konohagame-b9d7e.firebasestorage.app",
+          messagingSenderId: "536065178064",
+          appId: "1:536065178064:web:57225194894dad6da9e1d5"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.database();
+
+        const savedLocal = readSavedLocal();
+        if (savedLocal && savedLocal.id && savedLocal.name) {
+          $("idInput").value = savedLocal.id;
+          $("playerNameInput").value = savedLocal.name;
+          setLoginStatus("Akun tersimpan ditemukan (" + savedLocal.id + "). Silakan lanjut atau ganti nama/ID.", "good");
+        } else {
+          $("idInput").value = await findUniqueRandomId();
+          setLoginStatus("Firebase siap. ID acak sudah dibuat — isi nama lalu klik SIMPAN & PILIH KLAN.", "good");
+        }
+      } catch (err) {
+        if (!$("idInput").value) $("idInput").value = generateRandomId();
+        showFirebaseError(setLoginStatus, "Inisialisasi Firebase gagal", err);
+        $("toPage2Btn").disabled = true;
+      }
+    })();
   })();
   </script>
 </body>
