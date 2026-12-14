@@ -441,6 +441,7 @@
       align-items: center;
     }
     .skill-btn {
+      touch-action: manipulation;
       width: 54px;
       height: 54px;
       border-radius: 50%;
@@ -1506,31 +1507,148 @@
       }
     }
 
-    function buildJubi10Mesh() {
+    function buildBijuuCharacterMesh(tails, colorHex, scaleFactor) {
       const group = new THREE.Group();
-      const coreGeo = new THREE.DodecahedronGeometry(3.2, 1);
-      const coreMat = new THREE.MeshStandardMaterial({ color: 0x581c87, emissive: 0x3b0764, roughness: 0.4 });
-      const core = new THREE.Mesh(coreGeo, coreMat);
-      core.position.y = 4.2;
-      group.add(core);
+      const s = scaleFactor || 1.8;
+      const bodyMat = new THREE.MeshLambertMaterial({ color: colorHex });
+      const bellyMat = new THREE.MeshLambertMaterial({ color: 0xfef08a });
+      const darkMat = new THREE.MeshLambertMaterial({ color: 0x1e1b4b });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: tails === 10 ? 0xff0055 : 0xfacc15 });
 
-      const eyeGeo = new THREE.SphereGeometry(1.1, 16, 16);
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      const eye = new THREE.Mesh(eyeGeo, eyeMat);
-      eye.position.set(0, 4.8, 2.5);
-      group.add(eye);
+      if (tails === 1) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.6, 4.4), bodyMat);
+        body.position.y = 2.4;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.5, 3.0), bodyMat);
+        head.position.set(0, 4.7, 1.5);
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.6, 6), darkMat);
+        earL.position.set(-1.0, 6.5, 1.4);
+        const earR = earL.clone();
+        earR.position.set(1.0, 6.5, 1.4);
+        group.add(body, head, earL, earR);
+      } else if (tails === 2) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.5, 4.8), bodyMat);
+        body.position.y = 2.2;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.1, 2.4), bodyMat);
+        head.position.set(0, 3.8, 2.2);
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.4, 5), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        earL.position.set(-0.85, 5.3, 2.1);
+        const earR = earL.clone();
+        earR.position.set(0.85, 5.3, 2.1);
+        group.add(body, head, earL, earR);
+      } else if (tails === 3) {
+        const shell = new THREE.Mesh(new THREE.DodecahedronGeometry(3.6, 1), bodyMat);
+        shell.scale.set(1.15, 0.72, 1.25);
+        shell.position.y = 2.6;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.6, 2.4), darkMat);
+        head.position.set(0, 2.0, 3.8);
+        group.add(shell, head);
+      } else if (tails === 4) {
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.2, 2.8), bodyMat);
+        torso.position.y = 3.4;
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.8, 3.0), bellyMat);
+        chest.position.set(0, 3.5, 0.1);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 2.4), bodyMat);
+        head.position.set(0, 6.3, 0.7);
+        group.add(torso, chest, head);
+      } else if (tails === 5) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.7, 5.2), bodyMat);
+        body.position.y = 2.5;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 3.2), bodyMat);
+        head.position.set(0, 4.1, 2.8);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.4, 6), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+        horn.position.set(0, 5.3, 3.4);
+        horn.rotation.x = 0.6;
+        group.add(body, head, horn);
+      } else if (tails === 6) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 5.4), bodyMat);
+        body.position.y = 1.6;
+        const shell = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, 2.4, 12), new THREE.MeshLambertMaterial({ color: 0xf3e8ff }));
+        shell.rotation.z = Math.PI / 2;
+        shell.position.set(0, 3.1, -0.5);
+        group.add(body, shell);
+      } else if (tails === 7) {
+        const armor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.5, 4.4), bodyMat);
+        armor.position.y = 2.3;
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2.2, 6), darkMat);
+        horn.position.set(0, 3.5, 2.6);
+        horn.rotation.x = 0.9;
+        const wingL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.2), new THREE.MeshLambertMaterial({ color: 0x86efac }));
+        wingL.position.set(-2.6, 3.6, -0.4);
+        wingL.rotation.z = 0.35;
+        const wingR = wingL.clone();
+        wingR.position.x = 2.6;
+        wingR.rotation.z = -0.35;
+        group.add(armor, horn, wingL, wingR);
+      } else if (tails === 8) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.4, 4.6), bodyMat);
+        body.position.y = 2.5;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 2.8), bodyMat);
+        head.position.set(0, 4.1, 2.5);
+        const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.2, 6), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+        hornL.position.set(-1.3, 5.2, 2.8);
+        hornL.rotation.z = 0.5;
+        const hornR = hornL.clone();
+        hornR.position.x = 1.3;
+        hornR.rotation.z = -0.5;
+        group.add(body, head, hornL, hornR);
+      } else if (tails === 9) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 5.0), bodyMat);
+        body.position.y = 2.4;
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.6), bellyMat);
+        chest.position.set(0, 2.3, 1.6);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.2, 2.8), bodyMat);
+        head.position.set(0, 4.3, 2.4);
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.6), bodyMat);
+        snout.position.set(0, 3.9, 3.9);
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.8, 5), bodyMat);
+        earL.position.set(-0.9, 6.0, 2.2);
+        const earR = earL.clone();
+        earR.position.x = 0.9;
+        group.add(body, chest, head, snout, earL, earR);
+      } else {
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(4.8, 5.4, 3.8), bodyMat);
+        torso.position.y = 4.2;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.8, 3.6), bodyMat);
+        head.position.set(0, 7.8, 1.2);
+        const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.8, 6), new THREE.MeshLambertMaterial({ color: 0xe9d5ff }));
+        hornL.position.set(-1.1, 10.2, 1.4);
+        const hornR = hornL.clone();
+        hornR.position.x = 1.1;
+        group.add(torso, head, hornL, hornR);
+      }
 
-      for (let i = 0; i < 10; i++) {
-        const angle = (i / 10) * Math.PI * 2;
-        const tailGeo = new THREE.ConeGeometry(0.45, 5.5, 8);
-        const tailMat = new THREE.MeshLambertMaterial({ color: 0x7e22ce });
-        const tail = new THREE.Mesh(tailGeo, tailMat);
-        tail.position.set(Math.cos(angle) * 2.5, 3.2, Math.sin(angle) * 2.5 - 1.5);
-        tail.rotation.x = -0.7;
-        tail.rotation.z = Math.cos(angle) * 0.5;
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.3), eyeMat);
+      const eyeR = eyeL.clone();
+      const headY = tails === 10 ? 7.9 : (tails === 4 ? 6.4 : (tails === 3 ? 2.2 : 4.4));
+      const headZ = tails === 10 ? 3.05 : (tails === 3 ? 5.05 : (tails === 9 ? 3.85 : 3.6));
+      eyeL.position.set(-0.65, headY, headZ);
+      eyeR.position.set(0.65, headY, headZ);
+      group.add(eyeL, eyeR);
+
+      const legGeo = new THREE.BoxGeometry(0.9, 1.8, 0.9);
+      const legPos = [[-1.2, 0.9, 1.6], [1.2, 0.9, 1.6], [-1.2, 0.9, -1.6], [1.2, 0.9, -1.6]];
+      legPos.forEach(([lx, ly, lz]) => {
+        const leg = new THREE.Mesh(legGeo, darkMat);
+        leg.position.set(lx, ly, lz);
+        group.add(leg);
+      });
+
+      for (let i = 0; i < tails; i++) {
+        const spread = tails === 1 ? 0 : ((i / Math.max(1, tails - 1)) - 0.5) * 2.6;
+        const lift = 2.4 + (i % 3) * 1.15;
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.48, 5.2, 7), bodyMat);
+        tail.position.set(spread, lift, -3.4 - (i % 2) * 0.6);
+        tail.rotation.x = -0.85;
+        tail.rotation.z = -spread * 0.22;
         group.add(tail);
       }
+
+      group.scale.setScalar(s);
       return group;
+    }
+
+    function buildJubi10Mesh() {
+      return buildBijuuCharacterMesh(10, 0x7e22ce, 1.45);
     }
 
     function updatePlayerAppearanceAndTag() {
@@ -1895,29 +2013,34 @@
       updateTreesRespawnAndClimb(Date.now());
     }
 
+    let enemyProjectiles = [];
+
+    function spawnEnemyAttackBall(fromX, fromZ, toX, toZ, colorHex, dmg, radius, speed) {
+      const ang = Math.atan2(toX - fromX, toZ - fromZ);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 12, 12),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      mesh.position.set(fromX, 2.2, fromZ);
+      scene.add(mesh);
+      enemyProjectiles.push({
+        mesh,
+        vx: Math.sin(ang) * speed,
+        vz: Math.cos(ang) * speed,
+        dmg,
+        radius,
+        life: 95
+      });
+    }
+
     function spawnAll9Bijuu() {
       BIJUU_TEMPLATES.forEach((b) => {
         const group = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(2.6 + b.tails * 0.15, 1),
-          new THREE.MeshStandardMaterial({ color: b.color, emissive: b.color, emissiveIntensity: 0.25 })
-        );
-        body.position.y = 3.2;
-        group.add(body);
-
-        for (let t = 0; t < b.tails; t++) {
-          const ang = (t / b.tails) * Math.PI * 2;
-          const tail = new THREE.Mesh(
-            new THREE.ConeGeometry(0.35, 4.2, 6),
-            new THREE.MeshLambertMaterial({ color: b.color })
-          );
-          tail.position.set(Math.cos(ang) * 2.1, 2.5, Math.sin(ang) * 2.1 - 1);
-          tail.rotation.x = -0.6;
-          group.add(tail);
-        }
+        const model = buildBijuuCharacterMesh(b.tails, b.color, 2.05);
+        group.add(model);
 
         const tag = createNameTagSprite(b.name, b.biome, b.maxHp, b.maxHp, "Bijuu Liar", "", true);
-        tag.position.y = 7.2;
+        tag.position.y = 14.5;
         group.add(tag);
 
         group.position.set(b.x, 0, b.z);
@@ -1925,6 +2048,11 @@
 
         bijuuWorldState[b.id] = {
           ...b,
+          homeX: b.x,
+          homeZ: b.z,
+          vx: 0.22,
+          vz: 0.18,
+          lastAttackAt: 0,
           hp: b.maxHp,
           mesh: group,
           tagSprite: tag
@@ -2515,12 +2643,13 @@
 
     function renderMinimap() {
       const mc = $("minimapCanvas");
+      if (!mc) return;
       const ctx = mc.getContext("2d");
       const w = mc.width;
       const h = mc.height;
       const cx = w / 2;
       const cy = h / 2;
-      const viewRadius = 110;
+      const viewRadius = 140;
       const scale = (w * 0.46) / viewRadius;
 
       ctx.clearRect(0, 0, w, h);
@@ -2613,13 +2742,16 @@
 
       const len = Math.hypot(moveX, moveZ);
       if (len > 0.05) {
-        moveX /= Math.max(1, len);
-        moveZ /= Math.max(1, len);
-        const cosY = Math.cos(camYaw);
-        const sinY = Math.sin(camYaw);
-        const worldDx = moveX * cosY + moveZ * sinY;
-        const worldDz = -moveX * sinY + moveZ * cosY;
-        const speed = playerState.ridingJubi ? 1.35 : 0.65;
+        const nx = moveX / len;
+        const nz = moveZ / len;
+        const fwdX = -Math.sin(camYaw);
+        const fwdZ = -Math.cos(camYaw);
+        const rightX = Math.cos(camYaw);
+        const rightZ = -Math.sin(camYaw);
+
+        const worldDx = rightX * nx - fwdX * nz;
+        const worldDz = rightZ * nx - fwdZ * nz;
+        const speed = playerState.ridingJubi ? 1.45 : 0.68;
         playerState.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, playerState.x + worldDx * speed));
         playerState.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, playerState.z + worldDz * speed));
         playerState.rotY = Math.atan2(worldDx, worldDz);
@@ -2710,11 +2842,59 @@
       $("hudCoords").textContent = `X: ${(playerState.x / 1000).toFixed(2)}km | Z: ${(playerState.z / 1000).toFixed(2)}km`;
       $("hudBiome").textContent = getBiomeName(playerState.x, playerState.z);
 
+      for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+        const ep = enemyProjectiles[i];
+        ep.mesh.position.x += ep.vx;
+        ep.mesh.position.z += ep.vz;
+        ep.life--;
+        const hitDist = Math.hypot(ep.mesh.position.x - playerState.x, ep.mesh.position.z - playerState.z);
+        if (hitDist <= ep.radius + 1.8) {
+          playerState.hp = Math.max(0, playerState.hp - ep.dmg);
+          updatePlayerNameTag();
+          addLocalFeed(`💥 Terkena serangan musuh (-${ep.dmg} HP)!`);
+          scene.remove(ep.mesh);
+          enemyProjectiles.splice(i, 1);
+          continue;
+        }
+        if (ep.life <= 0) {
+          scene.remove(ep.mesh);
+          enemyProjectiles.splice(i, 1);
+        }
+      }
+
+      Object.values(bijuuWorldState).forEach((b) => {
+        if (!b || !b.mesh || b.hp <= 0) return;
+        const distToPlayer = Math.hypot(b.x - playerState.x, b.z - playerState.z);
+        if (distToPlayer < 130) {
+          const ang = Math.atan2(playerState.x - b.x, playerState.z - b.z);
+          b.vx = Math.sin(ang) * 0.32;
+          b.vz = Math.cos(ang) * 0.32;
+          b.mesh.rotation.y = ang;
+          if ((now || 0) - (b.lastAttackAt || 0) > 2200) {
+            b.lastAttackAt = now || 0;
+            const ballColor = b.tails === 9 ? 0xff4500 : (b.tails === 1 ? 0xc084fc : 0x7e22ce);
+            spawnEnemyAttackBall(b.x, b.z, playerState.x, playerState.z, ballColor, 110 + b.tails * 15, 2.2, 1.15);
+            addLocalFeed(`🦊 ${b.name} menembakkan Bola Bijuu!`);
+          }
+        } else {
+          b.x += b.vx;
+          b.z += b.vz;
+          if (Math.hypot(b.x - b.homeX, b.z - b.homeZ) > 120) {
+            b.vx *= -1;
+            b.vz *= -1;
+          }
+          b.mesh.rotation.y = Math.atan2(b.vx, b.vz);
+        }
+        b.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, b.x));
+        b.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, b.z));
+        b.mesh.position.set(b.x, 0, b.z);
+      });
+
       if (now - lastDbSync > 850) {
         lastDbSync = now;
         saveProfileToDB();
-        renderMinimap();
       }
+      renderMinimap();
 
       updateTreesRespawnAndClimb(now);
       updateMobsAndRespawn(now);
@@ -2757,14 +2937,25 @@
           }
           continue;
         }
+        const dist = Math.hypot(m.x - playerState.x, m.z - playerState.z);
+        if (m.isHostile && dist < 55) {
+          const ang = Math.atan2(playerState.x - m.x, playerState.z - m.z);
+          m.vx = Math.sin(ang) * 0.28;
+          m.vz = Math.cos(ang) * 0.28;
+          if ((now || 0) - (m.lastAtkAt || 0) > 1800) {
+            m.lastAtkAt = now || 0;
+            const atkColor = m.kind === "zetsu" ? 0xf8fafc : 0xef4444;
+            spawnEnemyAttackBall(m.x, m.z, playerState.x, playerState.z, atkColor, 35, 0.75, 0.95);
+          }
+        }
         m.x += m.vx;
         m.z += m.vz;
         if (Math.abs(m.x) > 2200 || Math.abs(m.z) > 2200) {
           m.vx *= -1;
           m.vz *= -1;
         }
-        if (m.isHostile && Math.hypot(m.x - playerState.x, m.z - playerState.z) < 8) {
-          playerState.hp = Math.max(0, playerState.hp - 0.35);
+        if (m.isHostile && dist < 4.5) {
+          playerState.hp = Math.max(0, playerState.hp - 0.45);
         }
         m.mesh.position.set(m.x, 0, m.z);
         m.mesh.rotation.y = Math.atan2(m.vx, m.vz);
